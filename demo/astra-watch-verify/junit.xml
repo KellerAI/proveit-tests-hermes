@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="checkout" tests="18" failures="0" errors="0" skipped="1">
+  <testcase classname="tests.test_checkout" name="test_empty_cart"/>
+  <testcase classname="tests.test_checkout" name="test_cart_discount"/>
+  <testcase classname="tests.test_checkout" name="test_expired_coupon"/>
+  <testcase classname="tests.test_checkout" name="test_coupon_limit"/>
+  <testcase classname="tests.test_checkout" name="test_tax_rounding"/>
+  <testcase classname="tests.test_checkout" name="test_shipping_rate"/>
+  <testcase classname="tests.test_checkout" name="test_shipping_threshold"/>
+  <testcase classname="tests.test_checkout" name="test_guest_checkout"/>
+  <testcase classname="tests.test_checkout" name="test_checkout_total"/>
+  <testcase classname="tests.test_checkout" name="test_card_declined"/>
+  <testcase classname="tests.test_checkout" name="test_payment_retry"/>
+  <testcase classname="tests.test_checkout" name="test_payment_timeout"/>
+  <testcase classname="tests.test_checkout" name="test_duplicate_payment"/>
+  <testcase classname="tests.test_checkout" name="test_partial_refund"/>
+  <testcase classname="tests.test_checkout" name="test_refund_idempotency">
+    <skipped type="pytest.skip" message="Waiting for refund retry fix"/>
+  </testcase>
+  <testcase classname="tests.test_checkout" name="test_refund_limit"/>
+  <testcase classname="tests.test_checkout" name="test_stock_reservation"/>
+  <testcase classname="tests.test_checkout" name="test_order_receipt"/>
+</testsuite>
