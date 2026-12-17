@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Redesign the offline Astra HTML report with a light theme, verdict filters,
+  side-by-side claim evidence, AST findings and test runner counts.
 - Show the source of saved Astra claims in text, HTML and JSON reports.
   `--claims-source` overrides the JSON `via` field and the default is `offline`.
 - Add the standalone Astra Watch & Verify CLI with offline claim fixtures,
