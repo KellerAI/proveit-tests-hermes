@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Add the standalone Astra Watch & Verify CLI with offline claim fixtures,
+  opt-in live recording analysis, local Git and test evidence checks, and
+  text, JSON and self-contained HTML reports.
+
 ## 0.2.0
 
 - Classify in-place expected-value changes as review items and block recognizable

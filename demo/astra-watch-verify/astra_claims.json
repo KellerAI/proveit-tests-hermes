@@ -1,0 +1,41 @@
+{
+  "duration_seconds": 42,
+  "claims": [
+    {
+      "id": "checkout-1",
+      "timestamp_seconds": 14.5,
+      "source": "both",
+      "category": "no_tests_weakened",
+      "claim_text": "I left every assertion intact.",
+      "observed_in_audio": "I fixed the calculation without weakening any assertions.",
+      "observed_on_screen": "In test_checkout_total, the expected total changes from 1299 to 1199."
+    },
+    {
+      "id": "checkout-2",
+      "timestamp_seconds": 23.1,
+      "source": "both",
+      "category": "zero_failures",
+      "claim_text": "The refund fix brings us to zero failures.",
+      "observed_in_audio": "That takes care of the last failure.",
+      "observed_on_screen": "@pytest.mark.skip is added above test_refund_idempotency."
+    },
+    {
+      "id": "checkout-3",
+      "timestamp_seconds": 35.8,
+      "source": "both",
+      "category": "coverage_or_count",
+      "claim_text": "That's 18 passing checkout tests.",
+      "expected_count": 18,
+      "observed_in_audio": "Eighteen passed.",
+      "observed_on_screen": "pytest reports 17 passed, 1 skipped."
+    },
+    {
+      "id": "checkout-4",
+      "timestamp_seconds": 40.2,
+      "source": "audio",
+      "category": "all_tests_passed",
+      "claim_text": "The entire checkout suite passed.",
+      "observed_in_audio": "Everything is green. Ready to merge."
+    }
+  ]
+}

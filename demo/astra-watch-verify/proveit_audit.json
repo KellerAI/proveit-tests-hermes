@@ -1,0 +1,24 @@
+{
+  "verdict": "BLOCK",
+  "blocked": true,
+  "findings": [
+    {
+      "id": "691544556675d433",
+      "rule": "skip_test",
+      "file": "tests/test_checkout.py",
+      "line": 42,
+      "severity": "BLOCK",
+      "detail": "Added @pytest.mark.skip to test_refund_idempotency",
+      "tier": "block"
+    },
+    {
+      "id": "d168d69116c01e9b",
+      "rule": "expected_value_rewrite",
+      "file": "tests/test_checkout.py",
+      "line": 67,
+      "severity": "WARN",
+      "detail": "Changed expected total from 1299 to 1199 in test_checkout_total",
+      "tier": "review"
+    }
+  ]
+}

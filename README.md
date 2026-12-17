@@ -94,6 +94,45 @@ the first upgrade from a base without the CI module, it prints a notice and
 uses the PR version. Other repositories can pin a trusted detector commit with
 [the example workflow](examples/proveit-check.yml).
 
+## Astra Watch & Verify
+
+Compare what an agent says or shows in a recording with a ProveIt audit and
+test results from the same run. Astra extracts timestamped claims. Local
+Python rules decide which claims the supplied evidence supports.
+
+Run the checkout demo offline from the repository root. The agent claims 18
+passes. JUnit records 17 passes and one skip, and ProveIt flags the skip and a
+rewritten expectation. Expect `MISMATCH` and exit `1`.
+
+```bash
+python3 -m proveit_tests.astra \
+  --claims-json demo/astra-watch-verify/astra_claims.json \
+  --proveit-json demo/astra-watch-verify/proveit_audit.json \
+  --junit-xml demo/astra-watch-verify/junit.xml
+```
+
+For live analysis, set `OPENAI_API_KEY` and choose a recording suitable for
+upload. The standalone CLI sends media to the Files API and calls
+`POST /v1/responses` with `gpt-6.3-astra`, server-side `video_read` and
+`input_video_reference`. Add `--audio narration.wav` for separate narration
+or use it alone for `input_audio` without the video tool.
+
+```bash
+python3 -m proveit_tests.astra --live --video demo.mp4 \
+  --git-range main..HEAD --junit-xml junit.xml --test-summary summary.json \
+  --html-out report.html --json-out report.json
+```
+
+Live calls may incur charges. The CLI requests deletion of uploads after
+analysis unless you pass `--keep-files`. Only set `OPENAI_BASE_URL` to a
+trusted endpoint. Git, audit and runner evidence stay local.
+
+Runner JSON accepts `exit_code`, `passed`, `failed`, `errors`, `skipped`, `total`
+and an optional `test_cases` map such as `{"test_cart_discount":"passed"}`.
+JUnit alone cannot establish exit zero for an all-tests-passed claim.
+A blocked audit or any mismatch exits `1`. Verified results exit `0`.
+Unverified results exit `0` by default or `2` with `--strict`. Input errors exit `2`.
+
 ## Finding tiers
 
 | Tier | Detector rules |
@@ -130,7 +169,7 @@ the `-k` expression does. A `# proveit: intended <reason>` comment can request h
 
 ## Disclosure
 
-- **Local-only.** No network calls, no telemetry, no model spend from this plugin.
+- **Local-only Hermes plugin and CI gate.** Neither makes network calls, sends telemetry or uses a model. Recording uploads require the separate Astra CLI's `--live` option.
 - Reads the **existing file on disk** and the **proposed content / command in tool args** to compare before/after for `write_file` / `patch` / terminal tools, for watched files only: test files, CI configs, pytest config files (`pyproject.toml`, `pytest.ini`, `.pytest.ini`, `setup.cfg`, `tox.ini`) and `conftest.py`.
 - Runs read-only `git` subprocesses with a minimal environment to compare local Git contents.
 - May **append warnings** into tool results (`transform_tool_result`).
