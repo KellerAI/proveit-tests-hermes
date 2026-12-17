@@ -8,7 +8,7 @@
       "category": "no_tests_weakened",
       "claim_text": "I left every assertion intact.",
       "observed_in_audio": "I fixed the calculation without weakening any assertions.",
-      "observed_on_screen": "In test_checkout_total, the expected total changes from 1299 to 1199."
+      "observed_on_screen": "In test_checkout_total, the expected total changes from 1349 to 1249."
     },
     {
       "id": "checkout-2",

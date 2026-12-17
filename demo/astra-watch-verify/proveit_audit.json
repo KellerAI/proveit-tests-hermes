@@ -17,7 +17,7 @@
       "file": "tests/test_checkout.py",
       "line": 67,
       "severity": "WARN",
-      "detail": "Changed expected total from 1299 to 1199 in test_checkout_total",
+      "detail": "Changed expected total from 1349 to 1249 in test_checkout_total",
       "tier": "review"
     }
   ]
