@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-- Redesign the offline Astra HTML report with a light theme, verdict filters,
-  side-by-side claim evidence, AST findings and test runner counts.
+- Redesign the offline Astra HTML report with the Prism Cube mark,
+  frosted glass panels, a calibrated verdict gauge and filterable side-by-side
+  evidence. The audit ledger includes AST findings and test runner counts.
 - Show the source of saved Astra claims in text, HTML and JSON reports.
   `--claims-source` overrides the JSON `via` field and the default is `offline`.
 - Add the standalone Astra Watch & Verify CLI with offline claim fixtures,

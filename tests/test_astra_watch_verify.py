@@ -14,6 +14,7 @@ from proveit_tests.astra import (
     AstraClaim, AstraClient, EvidenceBundle, ProveItEvidence, TestRunEvidence as Run, verify_claims,
 )
 from proveit_tests.astra.__main__ import main
+from proveit_tests.astra._logo import LOGO_DATA_URI
 from proveit_tests.astra.client import (
     build_responses_payload, extract_output_text, extract_video_read_calls, parse_claims_response,
 )
@@ -390,6 +391,10 @@ def test_html_light_audit_and_filters():
     assert "#F8F9FB" in page and "tabular-nums" in page
     assert '<button data-filter="ALL" aria-pressed="true">All (4)</button>' in page
     assert '<svg role="img"' in page and 'viewBox="0 0 4 1"' in page
+    assert page.count('<line x1=') == 21
+    for pct in (0, 25, 50, 75, 100):
+        assert f'<line x1="{pct}%" x2="{pct}%" y2="8"/>' in page
+        assert f'<text x="{pct}%"' in page and f'>{pct}%</text>' in page
     for key, label, count, offset in [
         ("VERIFIED", "Verified", 2, 0),
         ("MISMATCH", "Mismatches", 1, 2),
@@ -431,7 +436,9 @@ def test_html_escapes_all_evidence():
                            claims_source=attack)
     report.claims[0].reason = attack
     page = format_html(report)
-    assert "<img" not in page and page.count("</script>") == 1
+    logo = f'<img src="{LOGO_DATA_URI}" alt="ProveIt Tests" width="58" height="58">'
+    assert page.count(logo) == 1
+    assert "<img" not in page.replace(logo, "").lower() and page.count("</script>") == 1
     assert f"ProveIt Tests / {escaped} · {escaped}" in page
     assert f'<span class="add">+{escaped}</span>' in page
     assert f'<p class="reason">{escaped}</p>' in page
