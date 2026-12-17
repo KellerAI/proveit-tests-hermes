@@ -255,13 +255,69 @@ def test_html_escape_and_text():
     assert "00:14.5  [UNVERIFIED]" in format_text(result)
 
 
-def test_offline_cli_limits(fake_api, tmp_path):
+def test_offline_cli_limits(fake_api, tmp_path, capsys):
     args = ["--claims-json", str(DEMO / "astra_claims.json")]
     assert main(args) == 0
+    assert capsys.readouterr().out.splitlines()[0].endswith("· offline")
     assert main(args + ["--strict"]) == 2
     assert main(args + ["--git-range", "invalid"]) == 2
     assert main(args + ["--junit-xml", str(tmp_path / "missing")]) == 2
     assert not fake_api[0]
+
+
+@pytest.mark.parametrize("options, expected, escaped", [
+    ([], "Astra via Codex", "Astra via Codex"),
+    (["--claims-source", "  A & <B>  "], "A & <B>", "A &amp; &lt;B&gt;"),
+])
+def test_saved_claims_source(tmp_path, capsys, options, expected, escaped):
+    path = tmp_path / "claims.json"
+    path.write_text('{"via": "Astra via Codex", "claims": []}')
+    html, output = tmp_path / "report.html", tmp_path / "report.json"
+    assert main(["--claims-json", str(path), "--html-out", str(html),
+                 "--json-out", str(output), *options]) == 0
+    header = capsys.readouterr().out.splitlines()[0]
+    assert header == f"Astra Watch & Verify  [UNVERIFIED]  {MODEL} · {expected}"
+    assert f"ProveIt Tests / {escaped} · GPT-6.3 Astra" in html.read_text()
+    result = json.loads(output.read_text())
+    assert result["claims_source"] == expected
+    assert result["mode"] == "offline"
+
+
+@pytest.mark.parametrize("label", ["", "   ", "x" * 61, "A\nB", "A\t", "\x1bA"])
+@pytest.mark.parametrize("flag", [True, False])
+def test_invalid_claims_source(tmp_path, capsys, label, flag):
+    path = tmp_path / "claims.json"
+    path.write_text(json.dumps({"claims": [], "via": "saved" if flag else label}))
+    options = ["--claims-source", label] if flag else []
+    assert main(["--claims-json", str(path), *options]) == 2
+    assert "Claims source" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("via", [None, 42, False, []])
+def test_non_string_via(tmp_path, capsys, via):
+    path = tmp_path / "claims.json"
+    path.write_text(json.dumps({"claims": [], "via": via}))
+    assert main(["--claims-json", str(path)]) == 2
+    assert "'via' must be a string" in capsys.readouterr().err
+
+
+def test_claims_source_requires_saved_claims(capsys):
+    with pytest.raises(SystemExit) as error:
+        main(["--live", "--audio", "demo.wav", "--claims-source", "saved"])
+    assert error.value.code == 2
+    assert "--claims-source requires --claims-json" in capsys.readouterr().err
+
+
+def test_live_claims_source(fake_api, tmp_path, capsys):
+    _, responses = fake_api
+    audio = tmp_path / "demo.wav"
+    audio.write_bytes(b"audio")
+    responses.extend([{"id": "file-a"}, {"output_text": '{"via":"saved","claims":[]}'}, {}])
+    output = tmp_path / "report.json"
+    assert main(["--live", "--audio", str(audio), "--json-out", str(output)]) == 0
+    assert capsys.readouterr().out.splitlines()[0].endswith("· live")
+    result = json.loads(output.read_text())
+    assert result["claims_source"] == result["mode"] == "live"
 
 
 def test_demo_cli(tmp_path):
@@ -275,6 +331,7 @@ def test_demo_cli(tmp_path):
     result = json.loads(proc.stdout)
     assert result == json.loads(output.read_text())
     assert result["model"] == MODEL and result["mode"] == "offline"
+    assert result["claims_source"] == "offline"
     assert result["verdict"] == "MISMATCH"
     assert [c["verdict"] for c in result["claims"]] == ["MISMATCH"] * 4
     page = html.read_text()

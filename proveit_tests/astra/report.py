@@ -9,7 +9,9 @@ from .models import WatchVerifyReport
 
 
 def to_dict(report: WatchVerifyReport) -> dict:
-    return asdict(report)
+    data = asdict(report)
+    data["claims_source"] = report.claims_source or report.mode
+    return data
 
 
 def format_json(report: WatchVerifyReport) -> str:
@@ -48,7 +50,8 @@ def _findings(report):
 
 
 def format_text(report: WatchVerifyReport) -> str:
-    lines = [f"Astra Watch & Verify  [{report.verdict}]  {report.model} · {report.mode}",
+    source = report.claims_source or report.mode
+    lines = [f"Astra Watch & Verify  [{report.verdict}]  {report.model} · {source}",
              _summary(report)]
     for result in report.claims:
         claim = result.claim
@@ -112,7 +115,7 @@ def format_html(report: WatchVerifyReport) -> str:
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Astra Watch &amp; Verify · {escape(report.verdict)}</title><style>{_STYLE}</style></head>
-<body><main><header><small>ProveIt Tests / {escape(report.mode)} · {model}</small>
+<body><main><header><small>ProveIt Tests / {escape(report.claims_source or report.mode)} · {model}</small>
 <h1>Astra Watch &amp; Verify {badge(report.verdict)}</h1>
 <p>{escape(_summary(report))}</p></header>
 {''.join(cards) or '<p>No claims extracted.</p>'}

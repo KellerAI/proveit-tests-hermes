@@ -7,7 +7,7 @@ from xml.etree.ElementTree import ParseError
 
 from ..engine.gitdiff import InspectionError
 from . import evidence, report
-from .client import DEFAULT_MODEL, AstraClient, extract_video_read_calls, parse_claims_response
+from .client import DEFAULT_MODEL, AstraClient, extract_video_read_calls, parse_saved_claims
 from .models import EvidenceBundle
 from .verifier import verify_claims
 
@@ -17,6 +17,7 @@ def main(argv=None) -> int:
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--live", action="store_true", help="Upload recording for OpenAI analysis")
     source.add_argument("--claims-json", type=Path, help="Analyze saved claims offline")
+    parser.add_argument("--claims-source", metavar="LABEL", help="Override the saved claims source label")
     parser.add_argument("--video", type=Path)
     parser.add_argument("--audio", type=Path)
     parser.add_argument("--model", default=DEFAULT_MODEL)
@@ -32,6 +33,8 @@ def main(argv=None) -> int:
     parser.add_argument("--html-out", type=Path)
     parser.add_argument("--strict", action="store_true", help="Exit 2 on unverified results")
     args = parser.parse_args(argv)
+    if args.claims_source is not None and args.claims_json is None:
+        parser.error("--claims-source requires --claims-json")
     if args.live and not (args.video or args.audio):
         parser.error("--live requires --video or --audio")
     if not args.live and (args.video or args.audio or args.keep_files):
@@ -50,14 +53,17 @@ def main(argv=None) -> int:
             bundle.tests = evidence.merge_runs(bundle.tests, summary) if bundle.tests else summary
 
         calls = []
+        claims_source = None
         if args.live:
             claims, response = AstraClient(args.model).analyze_recording(
                 args.video, args.audio, keep_files=args.keep_files)
             calls = extract_video_read_calls(response)
         else:
-            claims = parse_claims_response(args.claims_json.read_text(encoding="utf-8"))
+            claims, claims_source = parse_saved_claims(
+                args.claims_json.read_text(encoding="utf-8"), args.claims_source)
         result = verify_claims(claims, bundle, model=args.model,
-                               mode="live" if args.live else "offline", video_read_calls=calls)
+                               mode="live" if args.live else "offline", video_read_calls=calls,
+                               claims_source=claims_source)
         if args.json_out:
             args.json_out.write_text(report.format_json(result) + "\n", encoding="utf-8")
         if args.html_out:

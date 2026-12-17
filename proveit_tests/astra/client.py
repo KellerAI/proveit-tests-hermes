@@ -67,14 +67,36 @@ def extract_video_read_calls(response_json: dict) -> list[dict]:
     return [item for item in output if isinstance(item, dict) and item.get("type") == "video_read_call"]
 
 
-def parse_claims_response(raw_text: str) -> list[AstraClaim]:
+def _decode_claims(raw_text: str):
     try:
-        data = json.loads(raw_text)
+        return json.loads(raw_text)
     except json.JSONDecodeError:
         fence = re.search(r"```(?:json)?\s*([\[{].*?)```", raw_text, re.I | re.S)
         if not fence:
             raise
-        data = json.loads(fence.group(1))
+        return json.loads(fence.group(1))
+
+
+def parse_saved_claims(raw_text: str, override: str | None = None) -> tuple[list[AstraClaim], str | None]:
+    data = _decode_claims(raw_text)
+    label = override
+    if isinstance(data, dict) and "via" in data:
+        if not isinstance(data["via"], str):
+            raise ValueError("Claims JSON field 'via' must be a string")
+        if label is None:
+            label = data["via"]
+    if label is not None:
+        if not label.strip() or len(label) > 60 or not label.isprintable():
+            raise ValueError("Claims source must be non-empty and contain at most 60 printable characters")
+        label = label.strip()
+    return _parse_claims(data), label
+
+
+def parse_claims_response(raw_text: str) -> list[AstraClaim]:
+    return _parse_claims(_decode_claims(raw_text))
+
+
+def _parse_claims(data) -> list[AstraClaim]:
     rows = data.get("claims") if isinstance(data, dict) else data
     if not isinstance(rows, list):
         raise ValueError("Expected a JSON claims array")
