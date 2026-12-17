@@ -377,3 +377,71 @@ def test_invalid_sources(args):
     with pytest.raises(SystemExit) as error:
         main(args)
     assert error.value.code == 2
+
+
+def test_html_light_audit_and_filters():
+    run = Run(exit_code=0, passed=17, failed=0, errors=0, skipped=1, total=18)
+    claims = [claim(key) for key in ("all_tests_passed", "zero_failures", "exit_code_zero", "other")]
+    claims[0].source = "both"
+    claims[0].observed_in_audio = "All green"
+    claims[0].observed_on_screen = "-old\n+new\nunchanged"
+    report = verify_claims(claims, EvidenceBundle(ProveItEvidence(), run), model=MODEL, mode="offline")
+    page = format_html(report)
+    assert "#F8F9FB" in page and "tabular-nums" in page
+    assert '<button data-filter="ALL" aria-pressed="true">All (4)</button>' in page
+    assert '<svg role="img"' in page and 'viewBox="0 0 4 1"' in page
+    for key, label, count, offset in [
+        ("VERIFIED", "Verified", 2, 0),
+        ("MISMATCH", "Mismatches", 1, 2),
+        ("UNVERIFIED", "Unverified", 1, 3),
+    ]:
+        assert f'<dt>{label}</dt><dd class="count {key}">{count}</dd>' in page
+        assert f'data-filter="{key}" aria-pressed="false">{label} ({count})</button>' in page
+        assert page.count(f'<article data-verdict="{key}"') == count
+        assert f'<rect class="segment {key}" x="{offset}" width="{count}"' in page
+    assert 'class="PASS">PASS</b> 0 findings' in page
+    assert "17/18 passed · 1 skipped" in page and "exit 0</b>" in page
+    assert "audio + screen" in page and "<blockquote>“All green”</blockquote>" in page
+    assert '<span class="remove">-old</span><span class="add">+new</span>' in page
+    assert "ProveIt AST Findings" in page and "Test Runner Summary" in page
+    for key in ("passed", "failed", "errors", "skipped", "total", "exit_code"):
+        assert f"<dt>{key}</dt><dd>{getattr(run, key)}</dd>" in page
+
+
+def test_html_empty_and_partial_evidence():
+    page = format_html(verify_claims([], EvidenceBundle(), model=MODEL, mode="offline"))
+    assert "No claims extracted." in page and "No runner data" in page
+    assert "No audit supplied" in page and ">N/A</b>" in page
+    assert 'viewBox="0 0 1 1"' in page and "<article " not in page
+    partial = format_html(verify("specific_test_passed", Run(exit_code=1), BLOCK))
+    assert ">BLOCK</b> 1 finding" in partial and "exit 1</b>" in partial
+    assert "<dt>passed</dt><dd>—</dd>" in partial
+    assert '<article data-verdict="UNVERIFIED"' in partial
+    assert '<b class="MISMATCH">MISMATCH</b>' in partial
+
+
+def test_html_escapes_all_evidence():
+    attack = """'"></script><img src=x onerror=alert(1)>&"""
+    escaped = "&#x27;&quot;&gt;&lt;/script&gt;&lt;img src=x onerror=alert(1)&gt;&amp;"
+    item = claim("other")
+    item.claim_text = item.observed_in_audio = attack
+    item.observed_on_screen = "+" + attack
+    audit = ProveItEvidence("WARN", findings=[{"file": attack, "rule": attack, "detail": attack}])
+    report = verify_claims([item], EvidenceBundle(audit), model=attack, mode="offline",
+                           claims_source=attack)
+    report.claims[0].reason = attack
+    page = format_html(report)
+    assert "<img" not in page and page.count("</script>") == 1
+    assert f"ProveIt Tests / {escaped} · {escaped}" in page
+    assert f'<span class="add">+{escaped}</span>' in page
+    assert f'<p class="reason">{escaped}</p>' in page
+    assert f"<h4>{escaped}</h4>" in page and f"<blockquote>“{escaped}”</blockquote>" in page
+    assert f"{escaped}:0</code>" in page and f'<code class="tag">{escaped}</code>' in page
+    assert f"<td>{escaped}</td>" in page
+
+
+def test_html_runner_with_only_named_cases():
+    run = Run(test_cases={"test_cart_discount": "passed"})
+    page = format_html(verify("specific_test_passed", run))
+    assert "1 test result" in page and "No runner data" not in page
+    assert "<dt>total</dt><dd>—</dd>" in page
