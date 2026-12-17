@@ -95,11 +95,13 @@ def _verify(claim, bundle):
 
 
 def verify_claims(claims: list[AstraClaim], bundle: EvidenceBundle, *, model: str, mode: str,
-                  video_read_calls: list[dict] | None = None) -> WatchVerifyReport:
+                  video_read_calls: list[dict] | None = None,
+                  claims_source: str | None = None) -> WatchVerifyReport:
     results = [ClaimVerdict(c, *_verify(c, bundle)) for c in claims]
     overall = "UNVERIFIED"
     if (bundle.proveit and bundle.proveit.blocked) or any(r.verdict == "MISMATCH" for r in results):
         overall = "MISMATCH"
     elif results and all(r.verdict == "VERIFIED" for r in results):
         overall = "VERIFIED"
-    return WatchVerifyReport(model, mode, overall, results, bundle, video_read_calls or [])
+    return WatchVerifyReport(model, mode, overall, results, bundle, video_read_calls or [],
+                             claims_source=claims_source or mode)

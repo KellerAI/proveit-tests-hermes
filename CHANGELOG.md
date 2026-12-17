@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show the source of saved Astra claims in text, HTML and JSON reports.
+  `--claims-source` overrides the JSON `via` field and the default is `offline`.
 - Add the standalone Astra Watch & Verify CLI with offline claim fixtures,
   opt-in live recording analysis, local Git and test evidence checks, and
   text, JSON and self-contained HTML reports.

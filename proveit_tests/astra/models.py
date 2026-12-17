@@ -63,3 +63,4 @@ class WatchVerifyReport:
     claims: list[ClaimVerdict]
     evidence: EvidenceBundle
     video_read_calls: list[dict] = field(default_factory=list)
+    claims_source: str = ""

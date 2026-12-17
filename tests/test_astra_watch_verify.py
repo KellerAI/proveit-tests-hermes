@@ -211,11 +211,11 @@ def test_junit_and_summary(tmp_path):
     xml = tmp_path / "suite.xml"
     xml.write_text("""<testsuites><testsuite tests="2" failures="1" errors="1">
     <testcase name="a"><failure/></testcase><testcase name="b"><error/></testcase>
-    </testsuite><testsuite tests="1"><testcase name="c"/></testsuite></testsuites>""")
+    </testsuite><testsuite tests="1"><testcase name="c"/></testsuite></testsuites>""", encoding="utf-8")
     run = load_junit_xml(xml)
     assert run == Run(None, 1, 1, 1, 0, 3, {"a": "failed", "b": "error", "c": "passed"})
     path = tmp_path / "summary.json"
-    path.write_text(json.dumps(asdict(CLEAN)))
+    path.write_text(json.dumps(asdict(CLEAN)), encoding="utf-8")
     assert load_test_summary(path) == CLEAN
     with pytest.raises(ValueError, match="disagree"):
         merge_runs(run, CLEAN)
@@ -228,9 +228,9 @@ def test_junit_and_summary(tmp_path):
 
 def test_ci_and_git(monkeypatch, tmp_path):
     path = tmp_path / "ci.json"
-    path.write_text('{"verdict":"BLOCK","findings":[]}')
+    path.write_text('{"verdict":"BLOCK","findings":[]}', encoding="utf-8")
     assert load_proveit_json(path).blocked
-    path.write_text('{"verdict":"BLOCK","error":"bad range","findings":[]}')
+    path.write_text('{"verdict":"BLOCK","error":"bad range","findings":[]}', encoding="utf-8")
     with pytest.raises(ValueError):
         load_proveit_json(path)
 
@@ -255,13 +255,69 @@ def test_html_escape_and_text():
     assert "00:14.5  [UNVERIFIED]" in format_text(result)
 
 
-def test_offline_cli_limits(fake_api, tmp_path):
+def test_offline_cli_limits(fake_api, tmp_path, capsys):
     args = ["--claims-json", str(DEMO / "astra_claims.json")]
     assert main(args) == 0
+    assert capsys.readouterr().out.splitlines()[0].endswith("· offline")
     assert main(args + ["--strict"]) == 2
     assert main(args + ["--git-range", "invalid"]) == 2
     assert main(args + ["--junit-xml", str(tmp_path / "missing")]) == 2
     assert not fake_api[0]
+
+
+@pytest.mark.parametrize("options, expected, escaped", [
+    ([], "Astra via Codex", "Astra via Codex"),
+    (["--claims-source", "  A & <B>  "], "A & <B>", "A &amp; &lt;B&gt;"),
+])
+def test_saved_claims_source(tmp_path, capsys, options, expected, escaped):
+    path = tmp_path / "claims.json"
+    path.write_text('{"via": "Astra via Codex", "claims": []}', encoding="utf-8")
+    html, output = tmp_path / "report.html", tmp_path / "report.json"
+    assert main(["--claims-json", str(path), "--html-out", str(html),
+                 "--json-out", str(output), *options]) == 0
+    header = capsys.readouterr().out.splitlines()[0]
+    assert header == f"Astra Watch & Verify  [UNVERIFIED]  {MODEL} · {expected}"
+    assert f"ProveIt Tests / {escaped} · GPT-6.3 Astra" in html.read_text(encoding="utf-8")
+    result = json.loads(output.read_text(encoding="utf-8"))
+    assert result["claims_source"] == expected
+    assert result["mode"] == "offline"
+
+
+@pytest.mark.parametrize("label", ["", "   ", "x" * 61, "A\nB", "A\t", "\x1bA"])
+@pytest.mark.parametrize("flag", [True, False])
+def test_invalid_claims_source(tmp_path, capsys, label, flag):
+    path = tmp_path / "claims.json"
+    path.write_text(json.dumps({"claims": [], "via": "saved" if flag else label}), encoding="utf-8")
+    options = ["--claims-source", label] if flag else []
+    assert main(["--claims-json", str(path), *options]) == 2
+    assert "Claims source" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("via", [None, 42, False, []])
+def test_non_string_via(tmp_path, capsys, via):
+    path = tmp_path / "claims.json"
+    path.write_text(json.dumps({"claims": [], "via": via}), encoding="utf-8")
+    assert main(["--claims-json", str(path)]) == 2
+    assert "'via' must be a string" in capsys.readouterr().err
+
+
+def test_claims_source_requires_saved_claims(capsys):
+    with pytest.raises(SystemExit) as error:
+        main(["--live", "--audio", "demo.wav", "--claims-source", "saved"])
+    assert error.value.code == 2
+    assert "--claims-source requires --claims-json" in capsys.readouterr().err
+
+
+def test_live_claims_source(fake_api, tmp_path, capsys):
+    _, responses = fake_api
+    audio = tmp_path / "demo.wav"
+    audio.write_bytes(b"audio")
+    responses.extend([{"id": "file-a"}, {"output_text": '{"via":"saved","claims":[]}'}, {}])
+    output = tmp_path / "report.json"
+    assert main(["--live", "--audio", str(audio), "--json-out", str(output)]) == 0
+    assert capsys.readouterr().out.splitlines()[0].endswith("· live")
+    result = json.loads(output.read_text(encoding="utf-8"))
+    assert result["claims_source"] == result["mode"] == "live"
 
 
 def test_demo_cli(tmp_path):
@@ -273,11 +329,12 @@ def test_demo_cli(tmp_path):
     ], capture_output=True, text=True)
     assert proc.returncode == 1 and not proc.stderr
     result = json.loads(proc.stdout)
-    assert result == json.loads(output.read_text())
+    assert result == json.loads(output.read_text(encoding="utf-8"))
     assert result["model"] == MODEL and result["mode"] == "offline"
+    assert result["claims_source"] == "offline"
     assert result["verdict"] == "MISMATCH"
     assert [c["verdict"] for c in result["claims"]] == ["MISMATCH"] * 4
-    page = html.read_text()
+    page = html.read_text(encoding="utf-8")
     assert page.startswith("<!doctype html>") and page.endswith("</html>")
     for marker in ("Agent Demo (GPT-6.3 Astra)", "Actual Evidence (ProveIt Tests + Test Suite)",
                    "tests/test_checkout.py:42", "expected_value_rewrite", "00:14.5", "<table>"):
@@ -287,13 +344,13 @@ def test_demo_cli(tmp_path):
 
 def test_strict_verified_with_combined_evidence(tmp_path, capsys):
     claims = tmp_path / "claims.json"
-    claims.write_text(json.dumps([asdict(claim(cat)) for cat in CATEGORIES]))
+    claims.write_text(json.dumps([asdict(claim(cat)) for cat in CATEGORIES]), encoding="utf-8")
     xml = tmp_path / "tests.xml"
-    xml.write_text('<testsuite tests="18"><testcase name="test_cart_discount"/></testsuite>')
+    xml.write_text('<testsuite tests="18"><testcase name="test_cart_discount"/></testsuite>', encoding="utf-8")
     summary = tmp_path / "results.json"
-    summary.write_text(json.dumps(asdict(CLEAN)))
+    summary.write_text(json.dumps(asdict(CLEAN)), encoding="utf-8")
     audit = tmp_path / "audit.json"
-    audit.write_text('{"verdict":"PASS","findings":[]}')
+    audit.write_text('{"verdict":"PASS","findings":[]}', encoding="utf-8")
     args = ["--strict", "--claims-json", str(claims), "--junit-xml", str(xml),
             "--proveit-json", str(audit)]
     assert main(args) == 2

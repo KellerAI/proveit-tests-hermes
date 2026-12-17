@@ -111,6 +111,10 @@ python3 -m proveit_tests.astra \
   --junit-xml demo/astra-watch-verify/junit.xml
 ```
 
+With `--claims-json`, reports use the top-level `via` string as the claims
+source and default to `offline` when it is absent. Use `--claims-source LABEL`
+to override the label while keeping the verification mode `offline`.
+
 For live analysis, set `OPENAI_API_KEY` and choose a recording suitable for
 upload. The standalone CLI sends media to the Files API and calls
 `POST /v1/responses` with `gpt-6.3-astra`, server-side `video_read` and
