@@ -263,7 +263,7 @@ def test_flight_recorder_public_content():
     assert "[A] Python · PQC ML-DSA-65 Migration" in html
     assert "[B] JS/TS · JWT Auth Gate (node:test)" in html
     assert "free" not in html.lower()
-    for prefix in ("/Users/", "/home/box/", "/workspace/", "/var/folders/", "/private/var/"):
+    for prefix in ("/Users/", "/home/box/", "/" + "workspace/", "/var/folders/", "/private/var/"):
         assert prefix not in html
     workflow = re.search(r'<pre[^>]*id="workflow">(.*?)</pre>', html, re.S)
     assert workflow and len(workflow[1].splitlines()) == 8
