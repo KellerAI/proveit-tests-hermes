@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 from xml.etree import ElementTree
@@ -120,7 +121,8 @@ def test_hook_shared_with_worktree(tmp_path, capsys):
     assert status == dict(installed=True, mutate=True, hook_path=str(hook))
     content = hook.read_text()
     assert content.count("# BEGIN PROVEIT-TESTS HOOK") == content.count("# END PROVEIT-TESTS HOOK") == 1
-    assert hook.stat().st_mode & 0o777 == 0o755
+    if os.name != "nt":
+        assert hook.stat().st_mode & 0o777 == 0o755
     assert onboarding.hook_install(repo, mutate=True) == status
     assert hook.read_text() == content
     hook.write_text(content.replace(before, before + "echo before\n"))
@@ -134,6 +136,20 @@ def test_hook_shared_with_worktree(tmp_path, capsys):
     assert not hook.exists()
 
 
+def run_hook(repo, hook, updates=b""):
+    command = [hook]
+    env = dict(os.environ, PYTHONPATH=str(ROOT))
+    if os.name == "nt":
+        shell = Path(shutil.which("git")).parent.parent / "bin" / "sh.exe"
+        if not shell.is_file():
+            shell = shutil.which("sh")
+            if not shell:
+                pytest.skip("Git shell unavailable")  # proveit: intended Windows requires sh to run hooks
+        command = [shell, Path(hook).as_posix()]
+        env["PATH"] = os.pathsep.join((str(Path(sys.executable).parent), env["PATH"]))
+    return subprocess.run(command, cwd=repo, env=env, input=updates, capture_output=True)
+
+
 def test_executable_guard(tmp_path):
     git(tmp_path, "init")
     file = tmp_path / "test_gate.py"
@@ -145,10 +161,9 @@ def test_executable_guard(tmp_path):
     hook = onboarding.hook_install(tmp_path)["hook_path"]
 
     def run(code):
-        result = subprocess.run([hook], cwd=tmp_path, env=dict(os.environ, PYTHONPATH=str(ROOT)),
-                                capture_output=True, text=True)
+        result = run_hook(tmp_path, hook)
         assert result.returncode == code, result.stderr
-        return result.stdout
+        return result.stdout.decode()
 
     assert "BLOCK" in run(1)
     git(tmp_path, "commit", "--allow-empty", "-m", "unchanged")
@@ -260,7 +275,8 @@ def test_hook_preserves_custom_shell_and_refuses_unsafe_edits(tmp_path):
         assert hook.read_bytes() == content
 
 
-def test_relinked_entry_and_invalid_input(tmp_path):
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_relinked_entry_and_invalid_input(tmp_path, newline):
     source = tmp_path / "source.json"
     ledger = tmp_path / "history.jsonl"
     source.write_text("{}")
@@ -273,7 +289,7 @@ def test_relinked_entry_and_invalid_input(tmp_path):
     second.pop("entry_sha256")
     second["prev_entry_sha256"] = "0" * 64
     second["entry_sha256"] = sha256(canonical_json(second).encode()).hexdigest()
-    ledger.write_text(canonical_json(first) + "\n" + canonical_json(second) + "\n")
+    ledger.write_text(canonical_json(first) + "\n" + canonical_json(second) + "\n", newline=newline)
     result = verify_ledger(ledger)
     assert result["broken_index"] == 2
     assert result["reason"] == "Previous entry hash mismatch"
@@ -314,8 +330,7 @@ def revision(repo):
 
 def push_updates(repo, updates, code):
     hook = onboarding.hook_install(repo)["hook_path"]
-    result = subprocess.run([hook], cwd=repo, env=dict(os.environ, PYTHONPATH=str(ROOT)),
-                            input=updates.encode(), capture_output=True)
+    result = run_hook(repo, hook, updates.encode())
     assert result.returncode == code, (result.stdout, result.stderr)
     assert not list((repo / ".git").glob("proveit-push.*"))
     return result.stdout.decode()
@@ -337,7 +352,7 @@ def test_push_non_head_and_replay_updates(tmp_path):
     git(tmp_path, "checkout", "main")
     git(tmp_path, "commit", "--allow-empty", "-m", "clean")
     hook = tmp_path / ".git/hooks/pre-push"
-    hook.write_text("cat > received\n")
+    hook.write_text("cat > received\n", newline="\n")
     deletion = f"(delete) {zeros} refs/heads/old {base}\n"
     clean = f"refs/heads/main {revision(tmp_path)} refs/heads/main {base}\n"
     bad = f"refs/heads/feature {feature} refs/heads/feature {base}\n"

@@ -163,8 +163,10 @@ fi
         fi
         if command -v proveit-tests >/dev/null 2>&1; then
             proveit-tests ci --range "$base..$tip"
-        else
+        elif python3 --version >/dev/null 2>&1; then
             python3 -m proveit_tests ci --range "$base..$tip"
+        else
+            python -m proveit_tests ci --range "$base..$tip"
         fi
     }
     if [ -s "$proveit_updates" ]; then

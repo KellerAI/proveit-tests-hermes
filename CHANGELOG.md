@@ -9,6 +9,8 @@
 - Added a worktree-aware Git pre-push guard with install, status and uninstall commands.
 - Added `astra ledger` to append verified Black Box seals, check the hash chain
   and summarize verdicts. Writers use a sidecar lock on Windows and POSIX.
+- Ledger verification accepts CRLF line endings. The pre-push guard falls back
+  to `python` when neither `proveit-tests` nor a working `python3` is available.
 - Added deterministic SVG proof badges with a visible warning for broken seals.
 - Added a browser diff sandbox with seven heuristic checks and a hash-linked
   audit ledger for both Flight Recorder scenarios. Delete and restore the

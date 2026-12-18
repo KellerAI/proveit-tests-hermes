@@ -57,7 +57,7 @@ def _scan(stream, summaries=None):
     count = 0
     for index, raw in enumerate(stream, 1):
         try:
-            line = raw.decode("utf-8").removesuffix("\n")
+            line = raw.decode("utf-8").removesuffix("\n").removesuffix("\r")
             entry = json.loads(line)
             _validate(entry, index, head or _GENESIS)
             if line != canonical_json(entry):
