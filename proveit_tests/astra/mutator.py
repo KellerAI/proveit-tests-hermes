@@ -116,7 +116,7 @@ def _candidates(path):
 
 
 def _execute(root, file, start, end, modified, cmd, timeout):
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         copy = Path(tmp) / "project"
         if copy.is_relative_to(root):
             raise ValueError("Mutation temporary directory must be outside the project")
@@ -135,6 +135,11 @@ def _execute(root, file, start, end, modified, cmd, timeout):
         except subprocess.TimeoutExpired:
             if os.name == "posix":
                 os.killpg(proc.pid, signal.SIGKILL)
+            elif os.name == "nt":
+                subprocess.run(
+                    ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
+                )
             else:
                 proc.kill()
             proc.wait()

@@ -26,6 +26,8 @@ SEP=$("$PY" -c 'import os; print(os.pathsep)' | tr -d '\r')
 NULL=$("$PY" -c 'import os; print(os.devnull)' | tr -d '\r')
 export PYTHONPATH="$ROOT${PYTHONPATH:+$SEP$PYTHONPATH}"
 export PYTHONDONTWRITEBYTECODE=1
+export PYTHONIOENCODING=utf-8
+export PYTHONUTF8=1
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 cp -R "$HERE/." "$WORK/"
 cd "$WORK"
