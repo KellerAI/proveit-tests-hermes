@@ -20,7 +20,13 @@ OUT=$(cd "$OUT" && pwd)
 echo "Artifacts: $OUT"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
-PY=${PYTHON:-python3}
+PY=${PYTHON:-}
+if [[ -z "$PY" ]]; then
+  PY=$(command -v python3 || command -v python)
+  if ! "$PY" -c 'import sys' 2>/dev/null; then
+    PY=$(command -v python)
+  fi
+fi
 ROOT=$("$PY" -c 'import os, sys; print(os.path.abspath(sys.argv[1]))' "$HERE/../.." | tr -d '\r')
 SEP=$("$PY" -c 'import os; print(os.pathsep)' | tr -d '\r')
 export PYTHONPATH="$ROOT${PYTHONPATH:+$SEP$PYTHONPATH}"

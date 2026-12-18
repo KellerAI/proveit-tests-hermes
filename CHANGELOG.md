@@ -2,6 +2,8 @@
 
 ## 0.4.0
 
+- Fix Windows Python discovery in the composite action and auth demo, and
+  use UTF-8 for action output.
 - Reject failing or timed-out isolated baselines before scoring mutations.
 - Keep checkout-relative mutation locations, limit JS snippet generation to
   selected edits, and scope JS expected literal waivers to individual lines.

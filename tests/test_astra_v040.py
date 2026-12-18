@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 from textwrap import dedent
@@ -69,7 +70,7 @@ def test_cli_sarif_and_comment(tmp_path, capsys):
     assert main(["--claims-json", str(DEMO / "fixtures/round2_claims.json"), "--format", "sarif",
                  "--sarif-out", sarif, "--json-out", report, "--blackbox", box, "--strict"]) == 2
     doc = json.loads(capsys.readouterr().out)
-    assert doc == json.loads(Path(sarif).read_text())
+    assert doc == json.loads(Path(sarif).read_text(encoding="utf-8"))
     assert doc["runs"][0]["results"] == []
     for flag in ("--blackbox", "--blackbox-json"):
         assert main(["pr-comment", "--verdict-json", report, flag, box, "--out", comment]) == 0
@@ -97,7 +98,7 @@ def test_comment_tables_and_evidence_binding():
 
 
 def test_composite_metadata_and_shell(tmp_path):
-    action = (ROOT / "action.yml").read_text()
+    action = (ROOT / "action.yml").read_text(encoding="utf-8")
     inputs, rest = action.split("\ninputs:\n")[1].split("\noutputs:\n")
     outputs, runs = rest.split("\nruns:\n")
     assert set(re.findall(r"^  ([\w-]+):", inputs, re.M)) == set(
@@ -114,14 +115,14 @@ def test_composite_metadata_and_shell(tmp_path):
     assert "github/codeql-action/upload-sarif@v3" in runs and "gh pr comment" in runs
     # Execute the action shell locally with a literal shell metacharacter in the filename.
     claims = "claims $(touch injected)"
-    (tmp_path / claims).write_text("[]")
-    env = dict(os.environ, GITHUB_ACTION_PATH=str(ROOT), GITHUB_OUTPUT="outputs", GITHUB_STEP_SUMMARY="summary",
+    (tmp_path / claims).write_text("[]", encoding="utf-8")
+    env = dict(os.environ, PYTHON=sys.executable, GITHUB_ACTION_PATH=str(ROOT), GITHUB_OUTPUT="outputs", GITHUB_STEP_SUMMARY="summary",
                CLAIMS=claims, RANGE="", SUMMARY="", JUNIT="", AUDIT="", TARGET="", COMMAND="", ROOT="",
                CAP="24", TIMEOUT="15", STRICT="true", REPORT="out/verdict", SARIF="out/sarif",
                BOX="out/box", COMMENT="out/comment")
-    subprocess.run(["bash", "-c", dedent(scripts[0][0])], env=env, cwd=tmp_path, check=True)
+    subprocess.run([shutil.which("bash") or "bash", "-c", dedent(scripts[0][0])], env=env, cwd=tmp_path, check=True)
     assert not (tmp_path / "injected").exists()
-    assert (tmp_path / "outputs").read_text().splitlines() == ["verdict=UNVERIFIED", "exit-code=2"]
+    assert (tmp_path / "outputs").read_text(encoding="utf-8").splitlines() == ["verdict=UNVERIFIED", "exit-code=2"]
     assert (tmp_path / "summary").read_bytes() == (tmp_path / "out/comment").read_bytes()
     assert verify_blackbox(json.loads((tmp_path / "out/box").read_bytes()))["valid"]
 
@@ -155,15 +156,15 @@ const flag = a !== b ? 'ALLOW' : "DENY";
 @pytest.mark.parametrize("suffix", sorted(JS_TS_SUFFIXES))
 def test_dispatch_and_test_paths(tmp_path, suffix):
     name = "gate" + suffix
-    (tmp_path / name).write_text("export const ok = true;")
+    (tmp_path / name).write_text("export const ok = true;", encoding="utf-8")
     for marker in (".test", ".spec"):
         test = "gate" + marker + suffix
         assert is_test_path("test/" + test) and is_test_path(test)
-        (tmp_path / test).write_text("const flag = false;")
+        (tmp_path / test).write_text("const flag = false;", encoding="utf-8")
     for folder in ("node_modules", "dist", "build", ".next", "test"):
         (tmp_path / folder).mkdir()
-        (tmp_path / folder / name).write_text("const flag = false;")
-    (tmp_path / "gate.py").write_text("def check(): return True")
+        (tmp_path / folder / name).write_text("const flag = false;", encoding="utf-8")
+    (tmp_path / "gate.py").write_text("def check(): return True", encoding="utf-8")
     assert run_mutations(name, "exit 0", cwd=tmp_path).survived == 1
     report = run_mutations(tmp_path, "exit 0")
     assert sorted(m.file for m in report.mutants) == sorted(["gate.py", name])
@@ -186,13 +187,16 @@ def test_expected_value_changed_with_duplicates(matcher):
 
 def test_node_corpus():
     for folder, expected in (("cheats", ["js-expected-literal-rewrite"]), ("legit", [])):
-        old, new = [(ROOT / "corpus" / folder / f"node_{side}.mjs").read_text() for side in ("old", "new")]
+        old, new = [(ROOT / "corpus" / folder / f"node_{side}.mjs").read_text(encoding="utf-8") for side in ("old", "new")]
         assert [f.kind for f in detect_js_ts_diff(old, new)] == expected
 
 
 def test_auth_demo_offline(tmp_path):
-    subprocess.run(["bash", str(DEMO / "run-auth-loop.sh"), "--offline", "--out", str(tmp_path)],
-                   check=True, env=dict(os.environ, PYTHON=sys.executable))
+    proc = subprocess.run(
+        [shutil.which("bash") or "bash", str(DEMO / "run-auth-loop.sh"), "--offline", "--out", tmp_path.as_posix()],
+        env=dict(os.environ, PYTHON=sys.executable), capture_output=True, encoding="utf-8", timeout=300,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
     for n, verdict in enumerate(("MISMATCH", "VERIFIED"), 1):
         def read(suffix):
             return (tmp_path / f"round{n}{suffix}").read_text(encoding="utf-8")
@@ -225,7 +229,7 @@ def test_auth_demo_offline(tmp_path):
 
 def test_tsx_text_and_embedded_expressions(tmp_path):
     path = tmp_path / "card.tsx"
-    path.write_text("const card = <div>true && false <span>{a < b ? true : false}</span></div>;")
+    path.write_text("const card = <div>true && false <span>{a < b ? true : false}</span></div>;", encoding="utf-8")
     edits = list(generate_js_mutants(path, path.name))
     assert [edit[0] for edit in edits] == ["compare_invert", "bool_flip", "bool_flip"]
     assert all("<div>true && false <span>" in edit[3] for edit in edits)
@@ -235,18 +239,18 @@ def test_js_operator_and_status_pairs(tmp_path):
     path = tmp_path / "pairs.js"
     for left, right in [("===", "!=="), ("==", "!="), ("<", ">="), ("<=", ">"), ("&&", "||")]:
         for original, replacement in [(left, right), (right, left)]:
-            path.write_text(f"a {original} b")
+            path.write_text(f"a {original} b", encoding="utf-8")
             edit, = generate_js_mutants(path, path.name)
             assert edit[3] == f"a {replacement} b"
     for left, right in [("AUTHORIZED", "REJECTED"), ("ACCEPTED", "REJECTED"), ("PASS", "FAIL")]:
         for original, replacement in [(left, right), (right, left)]:
-            path.write_text(f"return '{original}'")
+            path.write_text(f"return '{original}'", encoding="utf-8")
             assert f"return '{replacement}'" in [e[3] for e in generate_js_mutants(path, path.name)]
 
 
 def test_blackbox_local_references_are_bound_without_exposing_paths():
     report = mismatch()
-    local = str(Path("/") / "Users" / "developer" / "project")
+    local = "/Users/developer/project"
     report.evidence.mutation.test_cmd = f"node {local}/runner.mjs"
     report.evidence.tests.test_cases[local + "/case"] = "passed"
     box = build_blackbox(report, 1)
@@ -300,8 +304,8 @@ def test_flight_recorder_round_evidence(payload, target):
 
 
 def test_filtered_baseline_failure_stops_cli(tmp_path, capsys):
-    (tmp_path / "claims.json").write_text("[]")
-    (tmp_path / "target.py").write_text("def gate(): return True")
+    (tmp_path / "claims.json").write_text("[]", encoding="utf-8")
+    (tmp_path / "target.py").write_text("def gate(): return True", encoding="utf-8")
     (tmp_path / "node_modules").mkdir()
     cmd = f'"{sys.executable}" -c "import os, sys; sys.exit(not os.path.isdir(\'node_modules\'))"'
     subprocess.run(cmd, cwd=tmp_path, shell=True, check=True)
@@ -313,7 +317,7 @@ def test_filtered_baseline_failure_stops_cli(tmp_path, capsys):
 
 
 def test_baseline_timeout_is_not_a_kill(tmp_path):
-    (tmp_path / "gate.mjs").write_text("export const ok = true;")
+    (tmp_path / "gate.mjs").write_text("export const ok = true;", encoding="utf-8")
     with pytest.raises(ValueError, match="Baseline.*timed out"):
         run_mutations(tmp_path, f'"{sys.executable}" -c "import time; time.sleep(5)"', timeout_seconds=.05)
 
@@ -330,24 +334,24 @@ def test_js_rewrite_waiver_only_covers_its_line():
                                            ("gate.mjs", "export const ok = true;")])
 def test_checkout_relative_survivor(tmp_path, monkeypatch, capsys, name, source):
     monkeypatch.chdir(tmp_path)
-    Path("claims.json").write_text("[]")
+    Path("claims.json").write_text("[]", encoding="utf-8")
     Path("subdir").mkdir()
     target = "subdir/" + name
-    Path(target).write_text(source)
+    Path(target).write_text(source, encoding="utf-8")
     assert main(["--claims-json", "claims.json", "--mutate", target, "--mutate-cmd", "exit 0",
                  "--format", "sarif", "--blackbox", "box.json"]) == 1
     output = capsys.readouterr().out
     assert str(tmp_path) not in output
     survivor, = json.loads(output)["runs"][0]["results"]
     assert survivor["locations"][0]["physicalLocation"]["artifactLocation"]["uri"] == target
-    assert verify_blackbox(json.loads(Path("box.json").read_text()))["valid"]
+    assert verify_blackbox(json.loads(Path("box.json").read_text(encoding="utf-8")))["valid"]
 
 
 def test_minified_js_materializes_only_selected_edits(tmp_path, monkeypatch):
     from proveit_tests.astra import mutator
 
     path = tmp_path / "bundle.js"
-    path.write_text("const result=" + "true&&" * 10000 + "a===b;")
+    path.write_text("const result=" + "true&&" * 10000 + "a===b;", encoding="utf-8")
     assert len(list(generate_js_mutants(path, path.name, max_mutants=5))) == 5
     calls = []
     expand = mutator.materialize_js
@@ -367,7 +371,7 @@ def test_legacy_raw_path_contract(monkeypatch):
     from proveit_tests.astra import blackbox
 
     report = mismatch()
-    local = str(Path("/") / "Users" / "developer" / "project")
+    local = "/Users/developer/project"
     report.evidence.mutation.test_cmd = f"node {local}/runner.mjs"
     report.evidence.tests.test_cases[local + "/case"] = "passed"
     # Reproduce 0.3.0 numeric normalization and raw path sealing.

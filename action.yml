@@ -98,6 +98,14 @@ runs:
       run: |
         set -euo pipefail
         export PYTHONPATH="$GITHUB_ACTION_PATH" PYTHONSAFEPATH=1
+        export PYTHONUTF8=1 PYTHONIOENCODING=utf-8
+        PY=${PYTHON:-}
+        if [[ -z "$PY" ]]; then
+          PY=$(command -v python3 || command -v python)
+          if ! "$PY" -c 'import sys' 2>/dev/null; then
+            PY=$(command -v python)
+          fi
+        fi
         for file in "$REPORT" "$SARIF" "$BOX" "$COMMENT"; do
           mkdir -p -- "$(dirname -- "$file")"
         done
@@ -113,13 +121,13 @@ runs:
         tmp=$(mktemp -d)
         trap 'rm -rf "$tmp"' EXIT
         rc=0
-        python3 -m proveit_tests.astra "${args[@]}" --json-out "$tmp/report" \
+        "$PY" -m proveit_tests.astra "${args[@]}" --json-out "$tmp/report" \
           --sarif-out "$tmp/sarif" --blackbox "$tmp/box" || rc=$?
         verdict=ERROR
         if [[ -f "$tmp/sarif" ]]; then
-          python3 -m proveit_tests.astra pr-comment --verdict-json "$tmp/report" \
+          "$PY" -m proveit_tests.astra pr-comment --verdict-json "$tmp/report" \
             --blackbox "$tmp/box" --out "$tmp/comment"
-          verdict=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["verdict"])' "$tmp/report")
+          verdict=$("$PY" -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["verdict"], end="")' "$tmp/report")
           mv -f -- "$tmp/report" "$REPORT"
           mv -f -- "$tmp/sarif" "$SARIF"
           mv -f -- "$tmp/box" "$BOX"
