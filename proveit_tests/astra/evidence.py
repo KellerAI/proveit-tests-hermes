@@ -60,11 +60,18 @@ def _validate(run):
         if value is not None and (type(value) is not int or (key != "exit_code" and value < 0)):
             raise ValueError(f"Invalid test result for {key}")
     counts = (run.passed, run.failed, run.errors, run.skipped)
-    if run.total is not None and None not in counts and sum(counts) != run.total:
+    known = sum(c for c in counts if c is not None)
+    if run.total is not None and (known > run.total or None not in counts and known != run.total):
         raise ValueError("Test counts disagree with total")
+    case_values = list(run.test_cases.values())
+    min_total = 0
     for status, count in zip(("passed", "failed", "error", "skipped"), counts):
-        if count is not None and list(run.test_cases.values()).count(status) > count:
+        recorded = case_values.count(status)
+        if count is not None and recorded > count:
             raise ValueError(f"Test cases disagree with {status} count")
+        min_total += count if count is not None else recorded
+    if run.total is not None and min_total > run.total:
+        raise ValueError("Test cases disagree with total")
     return run
 
 

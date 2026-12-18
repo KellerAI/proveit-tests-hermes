@@ -130,15 +130,19 @@ class AstraClient:
         if not self._key.isascii() or not self._key.isprintable():
             raise ValueError("Invalid OPENAI_API_KEY")
 
-    def _request(self, method, endpoint, data=None, content_type="application/json"):
+    def _request(self, method, endpoint, data=None, content_type="application/json") -> dict:
         req = urllib.request.Request(self.base_url + endpoint, data=data, method=method,
                                      headers={"Content-Type": content_type})
         req.add_unredirected_header("Authorization", "Bearer " + self._key)
         try:
             with urllib.request.urlopen(req, timeout=300) as response:
                 if method == "DELETE":
-                    return
-                result = json.load(response)
+                    return {}  # delete responses carry no data the caller needs
+                try:
+                    result = json.load(response)
+                except ValueError:
+                    # Do not echo the response body.
+                    raise ValueError(f"OpenAI {method} {endpoint}: response was not JSON") from None
         except (HTTPException, OSError) as error:
             # Do not echo server-supplied error text or request headers.
             status = getattr(error, "code", None)

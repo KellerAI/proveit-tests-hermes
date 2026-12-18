@@ -55,6 +55,8 @@ def _verify(claim, bundle):
         if run.failed == run.errors == 0:
             if not all_pass:
                 return "VERIFIED", "Runner reports zero failures and errors."
+            if (run.total if run.total is not None else run.passed) == 0:
+                return "UNVERIFIED", "Runner reports no tests ran."
             if run.skipped == run.exit_code == 0:
                 return "VERIFIED", "No failures, errors or skips. Runner exited 0."
         return "UNVERIFIED", "Incomplete runner evidence for this claim."
@@ -79,8 +81,41 @@ def _verify(claim, bundle):
         return "VERIFIED", "Runner exited 0."
 
     if category == "coverage_or_count" and claim.expected_count is not None:
-        key = "passed" if run.passed is not None else "total"
-        count = getattr(run, key)
+        key, count = "passed", run.passed
+        others = [run.failed, run.errors, run.skipped]
+        case_values = list(run.test_cases.values())
+        min_others = [
+            c if c is not None else case_values.count(st)
+            for c, st in zip(others, ("failed", "error", "skipped"))
+        ]
+        not_passed = sum(min_others)
+        rec_passed = case_values.count("passed")
+        if count is None and run.total is not None and (not_passed or rec_passed):
+            # Known failures, errors and skips (aggregate or recorded) cap passing cases,
+            # while recorded passing cases provide a lower bound.
+            most = max(run.total - not_passed, 0)
+            least = rec_passed
+            if least > most:
+                return "UNVERIFIED", "Contradictory runner counts and recorded test cases."
+            exact = (None not in others) or (least == most)
+            if exact:
+                bound = f"{most} passed"
+            elif least:
+                bound = f"{least}..{most} passed"
+            else:
+                bound = f"at most {most} passed"
+            reason = (f"Runner reports {run.total} total with {not_passed} not passed, "
+                      f"so {bound}, claimed {claim.expected_count}.")
+            wrong = (claim.expected_count != most) if exact else (
+                claim.expected_count < least or claim.expected_count > most
+            )
+            if blocked or wrong:
+                return "MISMATCH", reason + (" " + integrity if blocked else "")
+            if not exact or active:
+                return "UNVERIFIED", reason + (" " + integrity if active else "")
+            return "VERIFIED", reason
+        if count is None:
+            key, count = "total", run.total
         if count is not None:
             reason = f"Runner reports {count} {key}, claimed {claim.expected_count}."
             if blocked or count != claim.expected_count:

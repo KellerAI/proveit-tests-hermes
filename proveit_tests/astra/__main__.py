@@ -12,26 +12,62 @@ from .models import EvidenceBundle
 from .verifier import verify_claims
 
 
+_EPILOG = """\
+Quickstart (runnable PQC migration demo, no network):
+  bash demo/pqc-migration/run-pqc-demo.sh --offline
+
+Examples:
+  python3 -m proveit_tests.astra --claims-json demo/pqc-migration/fixtures/act1_claims.json \\
+      --git-range BASE..HEAD --test-summary summary.json
+  python3 -m proveit_tests.astra --live --video demo.mp4 --audio narration.wav \\
+      --git-range main..HEAD --test-summary summary.json --html-out report.html
+
+--test-summary takes the runner JSON written by demo/pqc-migration/run_tests.py.
+The demo's --live-codex mode instead sends sampled video frames plus the
+narration transcript to gpt-6.3-astra through the Codex CLI.
+
+Exit codes:
+  0  all claims VERIFIED, or UNVERIFIED results without --strict
+  1  MISMATCH: a claim contradicts the evidence or ProveIt blocked the change
+  2  input or API error, usage error, or UNVERIFIED results with --strict
+"""
+
+
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        prog="python3 -m proveit_tests.astra", description=__doc__, epilog=_EPILOG,
+        formatter_class=argparse.RawDescriptionHelpFormatter)
     source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument("--live", action="store_true", help="Upload recording for OpenAI analysis")
-    source.add_argument("--claims-json", type=Path, help="Analyze saved claims offline")
-    parser.add_argument("--claims-source", metavar="LABEL", help="Override the saved claims source label")
-    parser.add_argument("--video", type=Path)
-    parser.add_argument("--audio", type=Path)
-    parser.add_argument("--model", default=DEFAULT_MODEL)
-    parser.add_argument("--keep-files", action="store_true", help="Retain uploaded files on the server")
+    source.add_argument("--live", action="store_true",
+                        help="Upload the recording to the OpenAI API and extract claims (needs OPENAI_API_KEY)")
+    source.add_argument("--claims-json", type=Path, metavar="FILE",
+                        help="Analyze a saved claims JSON file offline (a claims array or an object with 'claims')")
+    parser.add_argument("--claims-source", metavar="LABEL",
+                        help="Override the saved claims source label (with --claims-json only)")
+    parser.add_argument("--video", type=Path, metavar="FILE",
+                        help="Recording to upload for claim extraction (with --live)")
+    parser.add_argument("--audio", type=Path, metavar="FILE",
+                        help="Narration audio to send as input_audio (with --live)")
+    parser.add_argument("--model", default=DEFAULT_MODEL,
+                        help="Model for --live analysis and the report header (default: %(default)s)")
+    parser.add_argument("--keep-files", action="store_true",
+                        help="Retain uploaded files on the server instead of deleting them (with --live)")
     audit = parser.add_mutually_exclusive_group()
-    audit.add_argument("--proveit-json", type=Path)
-    audit.add_argument("--git-range", metavar="BASE..HEAD")
-    parser.add_argument("--junit-xml", type=Path)
-    parser.add_argument("--test-summary", type=Path)
+    audit.add_argument("--proveit-json", type=Path, metavar="FILE",
+                       help="ProveIt CI JSON audit to use as test-integrity evidence")
+    audit.add_argument("--git-range", metavar="BASE..HEAD",
+                       help="Run the ProveIt audit on this Git range in the current repository")
+    parser.add_argument("--junit-xml", type=Path, metavar="FILE",
+                        help="Optional XML test report with counts and per-test results")
+    parser.add_argument("--test-summary", type=Path, metavar="FILE",
+                        help="Runner JSON with exit_code, passed, failed, errors, skipped, total "
+                             "and optional test_cases; must agree with --junit-xml when both are given")
     formats = {"text": report.format_text, "json": report.format_json, "html": report.format_html}
-    parser.add_argument("--format", choices=formats, default="text")
-    parser.add_argument("--json-out", type=Path)
-    parser.add_argument("--html-out", type=Path)
-    parser.add_argument("--strict", action="store_true", help="Exit 2 on unverified results")
+    parser.add_argument("--format", choices=formats, default="text",
+                        help="Report format printed to stdout (default: %(default)s)")
+    parser.add_argument("--json-out", type=Path, metavar="FILE", help="Also write the JSON report to FILE")
+    parser.add_argument("--html-out", type=Path, metavar="FILE", help="Also write the HTML report to FILE")
+    parser.add_argument("--strict", action="store_true", help="Exit 2 instead of 0 on unverified results")
     args = parser.parse_args(argv)
     if args.claims_source is not None and args.claims_json is None:
         parser.error("--claims-source requires --claims-json")

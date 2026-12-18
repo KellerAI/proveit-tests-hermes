@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Added
+
+- Add `demo/pqc-migration/`, a two-act post-quantum migration demo. In Act 1 the
+  agent fakes green and Astra reports MISMATCH with `skip-or-xfail` and
+  `expected-value-changed`. In Act 2 the agent fixes the verifier and Astra
+  reports VERIFIED. Run it with `run-pqc-demo.sh --offline`; `--live-codex` is
+  best-effort. The crypto is simulated, not real ML-DSA or ECDSA.
+
+### Changed
+
+- Astra passing-count claims now account for known failures, errors and skips.
+- An "all tests passed" claim with zero tests run is UNVERIFIED (exit 2 with
+  `--strict`, 0 without).
+- Astra rejects a test summary whose counts exceed its total.
+- A non-JSON API response gives an error naming the endpoint.
+- `--help` documents every option, defaults, examples and exit codes.
+- The HTML report no longer labels offline runs as live.
+
 - Redesign the offline Astra HTML report with the Prism Cube mark,
   frosted glass panels, a calibrated verdict gauge and filterable side-by-side
   evidence. The audit ledger includes AST findings and test runner counts.
@@ -10,6 +28,11 @@
 - Add the standalone Astra Watch & Verify CLI with offline claim fixtures,
   opt-in live recording analysis, local Git and test evidence checks, and
   text, JSON and self-contained HTML reports.
+
+### Docs
+
+- Rewrite `README.md` with a quickstart for the Hermes gate and the Astra CLI,
+  runnable demos and an honest-scope section.
 
 ## 0.2.0
 

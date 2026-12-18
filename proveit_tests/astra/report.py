@@ -502,11 +502,10 @@ def format_html(report: WatchVerifyReport) -> str:
         subtitle += " All claims match the evidence."
     elif total:
         subtitle += f" {counts['MISMATCH']} contradicted by evidence, {counts['UNVERIFIED']} unverified."
-    mode_label = (
-        "live" if report.mode == "live"
-        else f"live · {source}" if report.claims_source and "astra" in report.claims_source.lower()
-        else escape(report.mode)
-    )
+    # Live/offline comes only from report.mode; a claims label never upgrades it to live.
+    mode_label = escape(report.mode)
+    if report.claims_source and report.claims_source != report.mode:
+        mode_label += f" · {source}"
     empty = "No claims match this filter." if total else "No claims extracted."
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
