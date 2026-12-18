@@ -11,6 +11,7 @@ from proveit_tests.astra import (
     AstraClaim, AstraClient, EvidenceBundle, TestRunEvidence as Run, verify_claims,
 )
 from proveit_tests.astra.__main__ import main
+from proveit_tests.astra.evidence import load_test_summary
 
 MODEL = "gpt-6.3-astra"
 
@@ -44,6 +45,27 @@ def test_count_from_total_derives_passing_count():
     assert "at most 8 passed" in bound.claims[0].reason
     # Total alone is still accepted as before.
     assert _verify("coverage_or_count", Run(total=10), expected_count=10).verdict == "VERIFIED"
+
+
+def test_count_from_total_rejects_claims_below_exact_passing_count():
+    # With every non-passing count known (zero included), exactly 8 of 10 passed,
+    # so "7 tests passed" is wrong, not merely unproven.
+    result = _verify("coverage_or_count", Run(total=10, failed=2, errors=0, skipped=0),
+                     expected_count=7)
+    assert result.claims[0].verdict == "MISMATCH"
+    assert "so 8 passed, claimed 7" in result.claims[0].reason
+    assert result.verdict == "MISMATCH"
+
+
+def test_summary_passed_cases_cannot_exceed_derived_passing_count(tmp_path):
+    # total=3 with 1 failed leaves at most 2 passing tests, so 3 passing cases disagree.
+    summary = tmp_path / "summary.json"
+    summary.write_text(json.dumps({
+        "total": 3, "failed": 1, "errors": 0, "skipped": 0,
+        "test_cases": {"test_a": "passed", "test_b": "passed", "test_c": "passed"},
+    }), encoding="utf-8")
+    with pytest.raises(ValueError, match="Test cases disagree with total"):
+        load_test_summary(summary)
 
 
 def test_summary_counts_cannot_exceed_total(tmp_path, capsys):

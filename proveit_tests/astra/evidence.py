@@ -66,6 +66,11 @@ def _validate(run):
     for status, count in zip(("passed", "failed", "error", "skipped"), counts):
         if count is not None and list(run.test_cases.values()).count(status) > count:
             raise ValueError(f"Test cases disagree with {status} count")
+    if run.total is not None and run.passed is None:
+        # Without a passed count, the total minus known non-passing counts caps passing cases.
+        most = run.total - sum(c for c in counts[1:] if c is not None)
+        if list(run.test_cases.values()).count("passed") > most:
+            raise ValueError("Test cases disagree with total")
     return run
 
 

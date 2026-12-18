@@ -45,18 +45,24 @@ Set `plugins.entries.proveit-tests.settings.mode` to `block` (default), `escalat
 
 ### Astra CLI
 
-Check saved agent claims against a ProveIt audit and a JUnit report, offline, from the repository root:
+Run the PQC migration demo offline from the repository root:
+
+```bash
+bash demo/pqc-migration/run-pqc-demo.sh --offline
+```
+
+Or check saved agent claims against a Git range and runner JSON directly:
 
 ```bash
 python3 -m proveit_tests.astra \
-  --claims-json demo/astra-watch-verify/astra_claims.json \
-  --proveit-json demo/astra-watch-verify/proveit_audit.json \
-  --junit-xml demo/astra-watch-verify/junit.xml
+  --claims-json demo/pqc-migration/fixtures/act1_claims.json \
+  --git-range BASE..HEAD \
+  --test-summary summary.json
 ```
 
+`--test-summary` takes the runner JSON written by `demo/pqc-migration/run_tests.py`.
 Claims come from `--live` (with `--video` and/or `--audio`) or `--claims-json`; exactly one is required.
 Audit evidence comes from `--proveit-json` or `--git-range BASE..HEAD`.
-Test evidence comes from `--junit-xml` and/or `--test-summary`.
 `--format text|json|html` picks the stdout format; `--json-out` and `--html-out` also write files.
 Run `python3 -m proveit_tests.astra --help` for every option.
 
@@ -73,12 +79,12 @@ Both demos run offline from the repository root.
 ### Checkout Refund & Discount
 
 `demo/astra-watch-verify/` is an offline fixture.
-It replays saved agent claims against a sample ProveIt audit and a JUnit report.
+It replays saved agent claims against a sample ProveIt audit and a saved test report.
 The agent claims 18 passing checkout tests.
-JUnit shows 17 passed and 1 skipped.
+The report shows 17 passed and 1 skipped.
 ProveIt flags `@pytest.mark.skip` added to `test_refund_idempotency` and an expected total rewritten from 1349 to 1249.
 The result is MISMATCH, exit 1.
-The command is the one in the [Astra CLI quickstart](#astra-cli).
+Run `python3 -m proveit_tests.astra --help` for the flags; the fixture files are in `demo/astra-watch-verify/`.
 
 ### Dec 2026 PQC Migration
 
@@ -97,16 +103,16 @@ It is a deterministic standard-library simulation, not real cryptography.
 bash demo/pqc-migration/run-pqc-demo.sh --offline [--out DIR]
 ```
 
-`--live-codex` sends rendered frames and narration to a model for claim extraction.
+`--live-codex` sends sampled video frames plus the narration transcript to `gpt-6.3-astra` through the Codex CLI for claim extraction.
 It is best-effort and has not yet been run end to end in this repository.
 Details: [demo/pqc-migration/README.md](demo/pqc-migration/README.md).
 
 Why now:
 
-- NSA advisory (Dec 2, 2026)
-- NIST statement (Dec 3, 2026) urging agencies to "aggressively accelerate" the PQC transition:
-  <https://nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security>
-- OpenAI + Anthropic joint statement (Dec 5, 2026): <https://www.anthropic.com/news/joint-statement-cryptography>
+- NSA advisory (Dec 2, 2026) and NIST statement (Dec 3, 2026) urged aggressive acceleration of the PQC transition:
+  <https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security>
+- OpenAI + Anthropic joint statement (Dec 5, 2026) supported the government call and committed to migrating their own systems in 1H 2027:
+  <https://www.anthropic.com/news/joint-statement-cryptography>
 - Cloudflare moved its own full post-quantum target to 2027: <https://blog.cloudflare.com/project-quantum-leap/>
 - Chrome intends to stop trusting CA keys using ECDSA P-256 as of March 15, 2027
   (<https://blog.google/security/keeping-https-connections-safe-in-chrome/>); Microsoft announced matching Edge changes.
@@ -116,12 +122,11 @@ Why now:
 ## Honest scope and disclosure
 
 - **Local-only Hermes plugin and CI gate.** Neither makes network calls, sends telemetry or uses a model.
-- **Only Astra `--live` uploads.** It sends the recording to the OpenAI API, where the server-side `video_read` tool reads it (`proveit_tests/astra/client.py`).
+- **Only Astra live modes upload.** `--live` sends the recording to the OpenAI API (`proveit_tests/astra/client.py`); the demo's `--live-codex` sends sampled video frames plus the narration transcript to `gpt-6.3-astra` through the Codex CLI.
   The model only extracts claims. Verdicts are computed locally by deterministic rules.
   Live calls may incur charges. Uploads are deleted after analysis unless you pass `--keep-files`.
   Only set `OPENAI_BASE_URL` to a trusted endpoint. Git, audit and runner evidence stay local.
-- **JUnit XML** (`--junit-xml`) carries no exit code, so an "all tests passed" claim also needs `--test-summary`.
-  Runner JSON accepts `exit_code`, `passed`, `failed`, `errors`, `skipped`, `total` and an optional `test_cases` map.
+- **Runner JSON** (`--test-summary`) accepts `exit_code`, `passed`, `failed`, `errors`, `skipped`, `total` and an optional `test_cases` map.
 - **JS/TS detectors are heuristic** and limited to recognizable test and assertion patterns.
 - Reads the existing file on disk and the proposed content or command in tool args, for watched files only:
   test files, CI configs, pytest config files (`pyproject.toml`, `pytest.ini`, `.pytest.ini`, `setup.cfg`, `tox.ini`) and `conftest.py`.
@@ -295,4 +300,5 @@ MIT. ProveIt brand; standalone plugin, not affiliated with Nous Research beyond 
 
 ## Contest
 
-Entered in the Nous Research Hermes plugin hackathon.
+Originally built as a Hermes ship-point gate.
+Extended with GPT-6.3 Astra Watch & Verify for the Product Hunt x OpenAI x YC GPT-6.3 Astra Challenge.

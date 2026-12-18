@@ -86,11 +86,14 @@ def _verify(claim, bundle):
         not_passed = sum(v or 0 for v in others)
         if count is None and run.total is not None and not_passed:
             # Known failures, errors and skips cap the passing count below the total.
+            # When all three are known (zero included) the passing count is exact.
             most = max(run.total - not_passed, 0)
-            bound = "at most " if None in others else ""
+            exact = None not in others
+            bound = "" if exact else "at most "
             reason = (f"Runner reports {run.total} total with {not_passed} not passed, "
                       f"so {bound}{most} passed, claimed {claim.expected_count}.")
-            if blocked or claim.expected_count > most:
+            wrong = claim.expected_count != most if exact else claim.expected_count > most
+            if blocked or wrong:
                 return "MISMATCH", reason + (" " + integrity if blocked else "")
             if None in others or active:
                 return "UNVERIFIED", reason + (" " + integrity if active else "")

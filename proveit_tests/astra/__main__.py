@@ -13,11 +13,18 @@ from .verifier import verify_claims
 
 
 _EPILOG = """\
+Quickstart (runnable PQC migration demo, no network):
+  bash demo/pqc-migration/run-pqc-demo.sh --offline
+
 Examples:
-  python3 -m proveit_tests.astra --claims-json claims.json \\
-      --proveit-json audit.json --junit-xml junit.xml
-  python3 -m proveit_tests.astra --live --video demo.mp4 \\
+  python3 -m proveit_tests.astra --claims-json demo/pqc-migration/fixtures/act1_claims.json \\
+      --git-range BASE..HEAD --test-summary summary.json
+  python3 -m proveit_tests.astra --live --video demo.mp4 --audio narration.wav \\
       --git-range main..HEAD --test-summary summary.json --html-out report.html
+
+--test-summary takes the runner JSON written by demo/pqc-migration/run_tests.py.
+The demo's --live-codex mode instead sends sampled video frames plus the
+narration transcript to gpt-6.3-astra through the Codex CLI.
 
 Exit codes:
   0  all claims VERIFIED, or UNVERIFIED results without --strict
@@ -38,7 +45,7 @@ def main(argv=None) -> int:
     parser.add_argument("--claims-source", metavar="LABEL",
                         help="Override the saved claims source label (with --claims-json only)")
     parser.add_argument("--video", type=Path, metavar="FILE",
-                        help="Recording to analyze with server-side video_read (with --live)")
+                        help="Recording to upload for claim extraction (with --live)")
     parser.add_argument("--audio", type=Path, metavar="FILE",
                         help="Narration audio to send as input_audio (with --live)")
     parser.add_argument("--model", default=DEFAULT_MODEL,
@@ -51,7 +58,7 @@ def main(argv=None) -> int:
     audit.add_argument("--git-range", metavar="BASE..HEAD",
                        help="Run the ProveIt audit on this Git range in the current repository")
     parser.add_argument("--junit-xml", type=Path, metavar="FILE",
-                        help="JUnit XML report with test counts and per-test results")
+                        help="Optional XML test report with counts and per-test results")
     parser.add_argument("--test-summary", type=Path, metavar="FILE",
                         help="Runner JSON with exit_code, passed, failed, errors, skipped, total "
                              "and optional test_cases; must agree with --junit-xml when both are given")

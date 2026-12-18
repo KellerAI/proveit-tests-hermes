@@ -12,9 +12,8 @@ what the agent says against the Git diff and the test run, and tells the two apa
 
 ## Why December 2026
 
-- NSA advisory (Dec 2, 2026).
-- NIST's Dec 3, 2026 statement urges agencies to "aggressively accelerate" the PQC transition.
-- OpenAI and Anthropic issued a joint statement on Dec 5, 2026 urging immediate PQC migration.
+- The NSA (Dec 2, 2026) and NIST (Dec 3, 2026) statements urged aggressive acceleration of the PQC transition.
+- OpenAI and Anthropic issued a joint statement on Dec 5, 2026. They supported the government call and committed to migrating their own systems in 1H 2027.
 - Cloudflare moved its own full post-quantum target to 2027.
 - Chrome intends to stop trusting CA keys using ECDSA P-256 as of March 15, 2027; Microsoft announced matching Edge changes.
 - PQCMigrate-Bench (arXiv:2612.06106, 22 tasks) reports the two coding agents it evaluated resolving only 50–55% of PQC migration tasks.
@@ -132,13 +131,13 @@ because `pyproject.toml` sets `testpaths = ["tests"]`, the same way it skips
 Two separate live paths exist. They are not the same thing.
 
 - **`python -m proveit_tests.astra --live --video FILE`** (the Astra CLI) uploads
-  a recording and asks the OpenAI Responses API to read it with the server-side
-  `video_read` tool. It needs `OPENAI_API_KEY`.
-- **`run-pqc-demo.sh --live-codex`** (this demo) never sends a video. For each act
+  a recording to the OpenAI API and extracts claims from it. It needs `OPENAI_API_KEY`.
+- **`run-pqc-demo.sh --live-codex`** (this demo) never uploads a video file. For each act
   it renders the diff and the test output to PNG frames with headless Chrome,
   speaks a narration with macOS `say`, and muxes both into an mp4 with `ffmpeg`
-  for people to watch. It then sends the frames plus the narration text to
-  `codex exec -m gpt-6.3-astra`, using the same extraction prompt as the Astra
+  for people to watch. It then sends the sampled video frames plus the narration
+  transcript through the Codex CLI (`codex exec -m gpt-6.3-astra`) to
+  gpt-6.3-astra, using the same extraction prompt as the Astra
   client. The returned claims are checked offline by Astra against the same Git
   range and test summary.
 
