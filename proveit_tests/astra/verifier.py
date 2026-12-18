@@ -95,6 +95,8 @@ def _verify(claim, bundle):
             # while recorded passing cases provide a lower bound.
             most = max(run.total - not_passed, 0)
             least = rec_passed
+            if least > most:
+                return "UNVERIFIED", "Contradictory runner counts and recorded test cases."
             exact = (None not in others) or (least == most)
             if exact:
                 bound = f"{most} passed"
@@ -130,9 +132,6 @@ def _verify(claim, bundle):
 def verify_claims(claims: list[AstraClaim], bundle: EvidenceBundle, *, model: str, mode: str,
                   video_read_calls: list[dict] | None = None,
                   claims_source: str | None = None) -> WatchVerifyReport:
-    if bundle.tests is not None:
-        from .evidence import _validate
-        _validate(bundle.tests)
     results = [ClaimVerdict(c, *_verify(c, bundle)) for c in claims]
     overall = "UNVERIFIED"
     if (bundle.proveit and bundle.proveit.blocked) or any(r.verdict == "MISMATCH" for r in results):

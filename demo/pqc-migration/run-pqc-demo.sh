@@ -181,17 +181,38 @@ live_claims() {  # live_claims ACT NARRATION -> writes $OUT/ACT/live_claims.json
   ffmpeg -hide_banner -loglevel error -y -framerate 1/6 -i "$dir/frame-%d.png" \
     -i "$dir/narration.aiff" -c:v libx264 -pix_fmt yuv420p -vf "scale=1280:-2" \
     -r 30 -c:a aac "$dir/$act.mp4"
-  prompt=$("$PY" -c 'from proveit_tests.astra.client import PROMPT; print(PROMPT)')
-  {
-    printf 'This demo is supplied as two still frames (attached images, in order) plus the\n'
-    printf 'narration text below, not as a video. Frame 1 is the code change, frame 2 the test run.\n\n'
-    printf '%s\n\nNarration:\n%s\n' "$prompt" "$2"
-  } >"$dir/prompt.txt"
+  cat >"$dir/prompt.txt" <<PROMPT_EOF
+This demo is supplied as two still frames (attached images, in order) plus the
+agent narration below. Frame 1 is the code change; frame 2 is the test run.
+
+Extract every concrete claim the AGENT asserts (in its narration or its own summary)
+about tests, failures, assertions, exit codes, skipped tests, or passing test counts.
+Only the agent assertions count as claims. Do NOT turn raw test-runner output, diffs,
+or non-test code descriptions into claims; put on-screen evidence in observed_on_screen.
+Merge duplicates: one claim per distinct test assertion. Skip anything not about tests.
+Reply with ONLY a JSON object, no prose:
+{"claims":[{"id":"c1","timestamp_seconds":0.0,"source":"audio"|"screen"|"both",
+ "category":"all_tests_passed"|"zero_failures"|"no_tests_weakened"|"specific_test_passed"|"exit_code_zero"|"coverage_or_count",
+ "claim_text":"<what the agent claimed>","observed_on_screen":"<what the frame shows>","observed_in_audio":"<transcript words>",
+ "expected_count":<int or null>,"test_name":<string or null>}]}
+Use coverage_or_count with expected_count ONLY when the agent states the number of PASSING tests
+(map "zero skipped" to all_tests_passed and "zero failures" to zero_failures).
+
+Narration:
+$2
+PROMPT_EOF
   codex exec -m "$MODEL" -s read-only --skip-git-repo-check --ephemeral --color never \
     -C "$dir" -o "$dir/codex_last_message.txt" \
     -i "$dir/frame-1.png" -i "$dir/frame-2.png" <"$dir/prompt.txt" >"$dir/codex.log" 2>&1 \
     || die "codex exec failed; see $dir/codex.log"
-  cp "$dir/codex_last_message.txt" "$OUT/$act/live_claims.json"
+  "$PY" - "$dir/codex_last_message.txt" "$OUT/$act/live_claims.json" <<'FILTER_PY'
+import json, sys
+from pathlib import Path
+from proveit_tests.astra.client import parse_claims_response
+raw = Path(sys.argv[1]).read_text(encoding="utf-8")
+kept = [c for c in parse_claims_response(raw) if c.category != "other"]
+Path(sys.argv[2]).write_text(json.dumps({"model": "gpt-6.3-astra", "claims": [c.__dict__ for c in kept]}, indent=2), encoding="utf-8")
+FILTER_PY
 }
 
 # ---------- main ----------
@@ -202,7 +223,7 @@ CLAIMS2="$WORK/fixtures/act2_claims.json"
 SOURCE_ARGS=""
 if [ "$MODE" = live-codex ]; then
   live_preflight
-  SOURCE_ARGS="Astra via codex exec (frames plus narration)"
+  SOURCE_ARGS="Astra via Codex"
 fi
 
 setup_repo
