@@ -3,6 +3,8 @@
 from dataclasses import dataclass, field
 from typing import Literal
 
+from .mutator import MutationReport
+
 Source = Literal["audio", "screen", "both"]
 Category = Literal[
     "all_tests_passed", "zero_failures", "no_tests_weakened", "specific_test_passed",
@@ -46,6 +48,7 @@ class TestRunEvidence:
 class EvidenceBundle:
     proveit: ProveItEvidence | None = None
     tests: TestRunEvidence | None = None
+    mutation: MutationReport | None = None
 
 
 @dataclass
@@ -64,3 +67,5 @@ class WatchVerifyReport:
     evidence: EvidenceBundle
     video_read_calls: list[dict] = field(default_factory=list)
     claims_source: str = ""
+    blackbox_seal: str | None = None
+    blackbox_stages: list[dict] = field(default_factory=list)

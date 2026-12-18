@@ -9,6 +9,11 @@ ProveIt Tests is a Hermes plugin that catches those edits at the ship point, bef
 It is deterministic: Python AST plus regex, with no model calls.
 Astra Watch & Verify adds a separate CLI that checks what an agent *says* it did against the Git diff and the test results.
 
+[Open the v0.3.0 Flight Recorder](https://kellerai.github.io/proveit-tests-hermes/) to replay the PQC simulation.
+Scrub through the claims, inspect the fault that survived the Mutation Prover,
+and follow Closed-Loop Remediation from the blocked change to the verified repair.
+You can also verify both SHA-256 seals in your browser and simulate a one-byte change.
+
 What it catches:
 
 - removed or loosened asserts, deleted tests, and expected values rewritten to match failing output
@@ -69,8 +74,34 @@ Run `python3 -m proveit_tests.astra --help` for every option.
 | Exit | Meaning |
 |---|---|
 | `0` | All claims VERIFIED, or UNVERIFIED results without `--strict` |
-| `1` | MISMATCH: a claim contradicts the evidence or ProveIt blocked the change |
+| `1` | MISMATCH: a claim contradicts the evidence or the audit or mutation check failed |
 | `2` | Input or API error, usage error, or UNVERIFIED results with `--strict` |
+
+### Mutation checks and the Black Box
+
+Run the two-round repair demo and inspect its saved evidence.
+
+```bash
+bash demo/pqc-migration/run-pqc-loop.sh --offline --out evidence
+python3 -m proveit_tests.astra verify-blackbox evidence/round1-blackbox.json --json
+python3 -m proveit_tests.astra remediate --verdict-json evidence/round1-verdict.json \
+  --blackbox-json evidence/round1-blackbox.json --out-prompt evidence/repair.txt
+```
+
+Add `--mutate FILE_OR_DIR --mutate-cmd 'python3 -m unittest discover'` to a
+verification run. Repeat `--mutate` for multiple targets. Set `--mutate-cwd` to
+the project root if the tests live outside the target directory. Run a known
+passing command first. Each edit runs in a fresh copy with your shell permissions.
+Use trusted commands and relative paths. Any nonzero exit counts as a kill,
+including a runner error. The default cap is 24 edits and the timeout is 15
+seconds per edit. Timeouts count toward the rate and appear separately.
+Any survivor triggers MISMATCH. A rate of 100% covers only the selected edits,
+and an empty selection also reports 100%.
+
+Use `--blackbox FILE` to record evidence and `--remediation-out FILE` to export
+a repair contract on MISMATCH. Keep the seal separately in a trusted location.
+The verifier checks internal consistency. Someone able to replace the whole
+record can also recompute its hashes. It does not reopen the original files.
 
 ## Runnable demos
 
@@ -122,9 +153,10 @@ Why now:
 ## Honest scope and disclosure
 
 - **Local-only Hermes plugin and CI gate.** Neither makes network calls, sends telemetry or uses a model.
-- **Only Astra live modes upload.** In both live modes the model only extracts claims and verdicts are computed locally by deterministic rules, with separate data-handling paths:
+- **Only Astra live modes upload.** Verdicts are computed locally. Each live mode sends different inputs.
   - `--live` (OpenAI API client in `proveit_tests/astra/client.py`) uploads the video recording to `OPENAI_BASE_URL`, deletes uploaded files after analysis unless `--keep-files` is passed, may incur API charges, and keeps Git, audit and runner evidence local. Only set `OPENAI_BASE_URL` to a trusted endpoint.
-  - `--live-codex` (PQC demo script) renders the demo slides (which display the demo diff and test output) into sampled PNG frames and sends those frames plus the narration transcript to `gpt-6.3-astra` through your logged-in Codex CLI session (no API file-deletion or `--keep-files` path).
+  - `run-pqc-loop.sh --live-codex` sends the repair prompt to Codex and allows it to edit the scratch repository and run commands. The agent may read project files and incur usage charges.
+  - `--live-codex` (`run-pqc-demo.sh`) renders the demo slides (which display the demo diff and test output) into sampled PNG frames and sends those frames plus the narration transcript to `gpt-6.3-astra` through your logged-in Codex CLI session (no API file-deletion or `--keep-files` path).
 - **Runner JSON** (`--test-summary`) accepts `exit_code`, `passed`, `failed`, `errors`, `skipped`, `total` and an optional `test_cases` map.
 - **JS/TS detectors are heuristic** and limited to recognizable test and assertion patterns.
 - Reads the existing file on disk and the proposed content or command in tool args, for watched files only:
