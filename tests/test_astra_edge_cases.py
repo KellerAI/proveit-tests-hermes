@@ -200,7 +200,7 @@ def test_verifier_uses_recorded_passing_cases_as_lower_bound():
         claim_text="1 test passed",
         expected_count=1,
     )
-    report = verify_claims([claim], EvidenceBundle(test_run=run), model="gpt-6.3-astra", mode="offline")
+    report = verify_claims([claim], EvidenceBundle(tests=run), model="gpt-6.3-astra", mode="offline")
     assert report.verdict == "MISMATCH"
     assert report.claims[0].verdict == "MISMATCH"
 

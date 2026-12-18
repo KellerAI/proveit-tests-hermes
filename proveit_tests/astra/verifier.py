@@ -130,6 +130,9 @@ def _verify(claim, bundle):
 def verify_claims(claims: list[AstraClaim], bundle: EvidenceBundle, *, model: str, mode: str,
                   video_read_calls: list[dict] | None = None,
                   claims_source: str | None = None) -> WatchVerifyReport:
+    if bundle.tests is not None:
+        from .evidence import _validate
+        _validate(bundle.tests)
     results = [ClaimVerdict(c, *_verify(c, bundle)) for c in claims]
     overall = "UNVERIFIED"
     if (bundle.proveit and bundle.proveit.blocked) or any(r.verdict == "MISMATCH" for r in results):
