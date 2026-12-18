@@ -12,7 +12,7 @@ from .blackbox import build_blackbox, verify_blackbox
 from .client import DEFAULT_MODEL, AstraClient, extract_video_read_calls, parse_saved_claims
 from .loop import build_remediation_contract, load_report
 from .models import EvidenceBundle
-from .mutator import run_mutations
+from .mutator import mutation_root, resolve_mutation_targets, run_mutations
 from .verifier import verify_claims
 
 
@@ -158,8 +158,9 @@ def main(argv=None) -> int:
         else:
             claims, claims_source = parse_saved_claims(
                 args.claims_json.read_text(encoding="utf-8"), args.claims_source)
-        if args.mutate:
-            bundle.mutation = run_mutations(args.mutate, args.mutate_cmd, cwd=args.mutate_cwd,
+        targets = resolve_mutation_targets(args.mutate or [], args.mutate_cwd)
+        if targets:
+            bundle.mutation = run_mutations(targets, args.mutate_cmd, cwd=args.mutate_cwd,
                                             max_mutants=args.max_mutants, timeout_seconds=args.mutate_timeout)
         result = verify_claims(claims, bundle, model=args.model,
                                mode="live" if args.live else "offline", video_read_calls=calls,
@@ -169,7 +170,12 @@ def main(argv=None) -> int:
         if args.blackbox:
             inputs = ("claims_json", "video", "audio", "proveit_json", "junit_xml", "test_summary")
             artifacts = {k: getattr(args, k) for k in inputs if getattr(args, k)}
-            artifacts.update({f"target_{i}": p for i, p in enumerate(args.mutate or []) if p.is_file()})
+            if bundle.mutation:
+                root = mutation_root(targets, args.mutate_cwd)
+                files = dict.fromkeys(p for p in targets if p.is_file())
+                for mutant in bundle.mutation.mutants:
+                    files[root / mutant.file] = None
+                artifacts.update({f"target_{i}": p for i, p in enumerate(files)})
             box = build_blackbox(result, code, artifacts)
             result.blackbox_seal = box["seal_sha256"]
             result.blackbox_stages = box["stages"]

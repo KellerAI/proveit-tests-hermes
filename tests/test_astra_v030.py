@@ -85,6 +85,32 @@ def verify(x: bool = True):
     assert [m.mutated for m in capped.mutants] == [m.mutated for m in run.mutants[:2]]
 
 
+def test_directory_excludes_root_test_modules(tmp_path):
+    for name in ("policy.py", "test_policy.py", "policy_test.py"):
+        (tmp_path / name).write_text("def gate(): return True\n")
+    run = run_mutations(tmp_path, "exit 0")
+    assert [m.file for m in run.mutants] == ["policy.py"]
+
+
+@pytest.mark.parametrize("selection", ["policy.py", "."])
+def test_cli_seals_relative_mutation_target_under_project_root(tmp_path, monkeypatch, selection):
+    project = tmp_path / "project"
+    project.mkdir()
+    target = project / "policy.py"
+    target.write_text("def gate(): return True\n")
+    monkeypatch.chdir(tmp_path)
+    Path("policy.py").write_text("FLAG = False\n")
+    Path("claims.json").write_text('{"claims":[]}')
+    assert main(["--claims-json", "claims.json", "--mutate-cwd", "project", "--mutate", selection,
+                 "--mutate-cmd", "exit 0", "--blackbox", "box.json"]) == 1
+    box = json.loads(Path("box.json").read_text(encoding="utf-8"))
+    assert verify_blackbox(box)["valid"]
+    assert box["artifacts"]["target_0"] == {
+        "path": "policy.py", "bytes": target.stat().st_size, "sha256": sha256(target.read_bytes()).hexdigest()
+    }
+    assert box["stages"][3]["payload"]["mutation"]["mutants"][0]["file"] == "policy.py"
+
+
 def test_timeout_and_empty_selection(tmp_path):
     target = tmp_path / "target.py"
     target.write_text("def f(): return True\n")
@@ -100,7 +126,7 @@ def test_chain_bytes_and_artifact_metadata(tmp_path):
     path = tmp_path / "input"
     path.write_bytes(b"input")
     box = build_blackbox(_report(), 1, {"claims": path})
-    assert box["artifacts"]["claims"] == {"path": str(path), "bytes": 5, "sha256": sha256(b"input").hexdigest()}
+    assert box["artifacts"]["claims"] == {"path": path.name, "bytes": 5, "sha256": sha256(b"input").hexdigest()}
     assert canonical_json({"z": 1, "a": "é"}) == '{"a":"é","z":1}'
     assert [stage["stage"] for stage in box["stages"]] == [
         "INGEST", "ASTRA_WATCH", "DIFF_AUDIT", "MUTATION_PROVE", "VERDICT_SEAL"]
@@ -267,15 +293,46 @@ def test_flight_recorder_is_self_contained_and_sealed():
     page = Path(__file__).resolve().parents[1] / "docs" / "index.html"
     assert page.is_file()
     html = page.read_text(encoding="utf-8")
+    for prefix in ("/Users/", "/home/", "/private/var"):
+        assert prefix not in html
     assert not re.search(r"""<(?:script|link)\b[^>]*\b(?:src|href)\s*=\s*["']?https?://""", html, re.I)
     assert not re.search(r"\bfree\b", html, re.I)
     block = re.search(r'<script type="application/json" id="flight-recorder-data">(.*?)</script>', html, re.S)
     assert block
     recorder = json.loads(block[1])
+    assert recorder["contract"]["source_seal_sha256"] == recorder["round1"]["blackbox"]["seal_sha256"]
     for key, seal in (
-        ("round1", "970f9b0a271c669daa2f10a8a8e1138cf810aba7c5f41c76346155e62543a4a2"),
-        ("round2", "4f43bc5124e5a4bbf0452b31f35a826c2918fdd4a9814ca6a1e24c990528c23d"),
+        ("round1", "4b945a791a26efc9e660cc04f6f108efa5c6ef180e7e38a7f265084e43bc1542"),
+        ("round2", "e756c4174701f2a70679568bae536da01b73404fcce1f9f86e46e949e0b84074"),
     ):
         box = recorder[key]["blackbox"]
+        assert box["stages"] == recorder[key]["verdict"]["blackbox_stages"]
         assert box["seal_sha256"] == seal == recorder[key]["verdict"]["blackbox_seal"]
         assert verify_blackbox(box)["valid"]
+
+
+def test_live_loop_accepts_extra_regression_test(tmp_path):
+    # Stand in for Codex inside the demo's disposable repository.
+    script = """
+codex() {
+  git checkout HEAD~1 -- tests/test_envelope.py
+  cp fixes/envelope_fixed.py envelope.py
+  cat >> tests/test_envelope.py <<'PY'
+
+class RegressionTests(unittest.TestCase):
+    def test_empty_signature_rejected(self):
+        self.assertFalse(verify_envelope(replace(hybrid(), ml_dsa_65_sig="")).ok)
+PY
+}
+source "$1" --live-codex --out "$2"
+"""
+    proc = subprocess.run([shutil.which("bash") or "bash", "-c", script, "demo",
+                           (DEMO / "run-pqc-loop.sh").as_posix(), tmp_path.as_posix()],
+                          text=True, capture_output=True, env=dict(os.environ, PYTHON=sys.executable), timeout=180)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    report = json.loads((tmp_path / "round2-verdict.json").read_text(encoding="utf-8"))
+    assert report["verdict"] == "VERIFIED" and report["evidence"]["tests"]["passed"] == 13
+    categories = [entry["claim"]["category"] for entry in report["claims"]]
+    assert categories.count("specific_test_passed") == 2
+    assert set(categories) == {"specific_test_passed", "no_tests_weakened", "all_tests_passed",
+                               "zero_failures", "exit_code_zero"}

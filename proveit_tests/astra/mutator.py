@@ -6,10 +6,13 @@ import math
 import os
 from pathlib import Path
 import shutil
+import signal
 import subprocess
 import tempfile
 import time
 from typing import Literal
+
+from ..detectors.paths import is_test_path
 
 
 @dataclass
@@ -124,41 +127,56 @@ def _execute(root, file, start, end, modified, cmd, timeout):
         compile(changed, file, "exec")
         target.write_bytes(changed)
         before = time.monotonic()
+        proc = subprocess.Popen(cmd, shell=True, cwd=copy, start_new_session=os.name == "posix",
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
-            proc = subprocess.run(cmd, shell=True, cwd=copy, timeout=timeout,
-                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            code = proc.returncode
+            code = proc.wait(timeout=timeout)
             status = "KILLED" if code else "SURVIVED"
         except subprocess.TimeoutExpired:
+            if os.name == "posix":
+                os.killpg(proc.pid, signal.SIGKILL)
+            else:
+                proc.kill()
+            proc.wait()
             status, code = "TIMEOUT", None
         return status, code, round((time.monotonic() - before) * 1000)
+
+
+def resolve_mutation_targets(target_paths, cwd=None):
+    """Resolve relative mutation inputs against the project root."""
+    if isinstance(target_paths, (str, Path)):
+        target_paths = [target_paths]
+    base = Path(cwd) if cwd is not None else Path.cwd()
+    return [(base / item).resolve() for item in target_paths]
+
+
+def mutation_root(paths, cwd=None):
+    """Return the project root for resolved targets and reported mutant files."""
+    roots = [p if p.is_dir() else p.parent for p in paths]
+    root = Path(cwd).resolve() if cwd else Path(os.path.commonpath(roots))
+    if root == root.parent:
+        raise ValueError("Specify a project root below the filesystem root")
+    return root
 
 
 def run_mutations(target_paths, test_cmd: str, *, cwd=None, max_mutants: int = 24,
                   timeout_seconds: float = 15.0) -> MutationReport:
     """Run a trusted shell command for each selected fault. Timeouts count toward kill rate."""
-    if isinstance(target_paths, (str, Path)):
-        target_paths = [target_paths]
-    paths = []
-    for item in target_paths:
-        path = Path(item)
-        if cwd and not path.is_absolute() and not path.resolve().is_relative_to(Path(cwd).resolve()):
-            path = Path(cwd) / path
-        paths.append(path.resolve())
+    paths = resolve_mutation_targets(target_paths, cwd)
     if not paths or not test_cmd.strip() or max_mutants < 0 or not (
             math.isfinite(timeout_seconds) and timeout_seconds > 0):
         raise ValueError("Expected targets, command, nonnegative cap and positive finite timeout")
-    roots = [p if p.is_dir() else p.parent for p in paths]
-    root = Path(cwd).resolve() if cwd else Path(os.path.commonpath(roots))
-    if root == root.parent:
-        raise ValueError("Specify a project root below the filesystem root")
+    root = mutation_root(paths, cwd)
     files = set()
     for path in paths:
         path.relative_to(root)
         if not path.is_dir() and (not path.is_file() or path.suffix != ".py"):
             raise ValueError(f"Expected Python file or directory: {path}")
-        for file in path.rglob("*.py") if path.is_dir() else [path]:
+        directory = path.is_dir()
+        for file in path.rglob("*.py") if directory else [path]:
             rel = file.relative_to(root)
+            if directory and is_test_path(rel.as_posix()):
+                continue
             if (not set(rel.parts).intersection(_IGNORE | {"tests"}) and root.name != "tests"
                     and not file.is_symlink() and file.is_file()):
                 files.add(rel.as_posix())

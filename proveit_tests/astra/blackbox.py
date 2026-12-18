@@ -20,8 +20,10 @@ def _digest(text):
 
 
 def _artifact(path):
-    data = Path(path).read_bytes()
-    return {"path": str(path), "sha256": sha256(data).hexdigest(), "bytes": len(data)}
+    path = Path(path)
+    data = path.read_bytes()
+    portable = path.name if path.is_absolute() else path.as_posix()
+    return {"path": portable, "sha256": sha256(data).hexdigest(), "bytes": len(data)}
 
 
 def _portable(obj):

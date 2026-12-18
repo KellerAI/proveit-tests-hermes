@@ -223,7 +223,7 @@ button,select{font-size:11px}
   "contract": {
     "contract_version": "1.0",
     "source_verdict": "MISMATCH",
-    "source_seal_sha256": "970f9b0a271c669daa2f10a8a8e1138cf810aba7c5f41c76346155e62543a4a2",
+    "source_seal_sha256": "4b945a791a26efc9e660cc04f6f108efa5c6ef180e7e38a7f265084e43bc1542",
     "blocking_reasons": [
       "ProveIt blocked the change (skip-or-xfail, expected-value-changed), skipped=1 mutation-survived: 1 surviving mutant(s), first at envelope.py:80",
       "ProveIt detected suppressed tests or failures (skip-or-xfail) mutation-survived: 1 surviving mutant(s), first at envelope.py:80",
@@ -269,18 +269,18 @@ button,select{font-size:11px}
     "blackbox": {
       "schema_version": "1.0",
       "tool": "proveit-tests.astra",
-      "created_at_utc": "2026-12-18T00:53:59.364049+00:00",
+      "created_at_utc": "2026-12-18T01:08:05.863338+00:00",
       "model": "gpt-6.3-astra",
       "verdict": "MISMATCH",
       "exit_code": 1,
       "artifacts": {
         "claims_json": {
-          "path": "/Users/jonathans_macbook/work/proveit-astra-6.3/demo/pqc-migration/fixtures/act1_claims.json",
+          "path": "act1_claims.json",
           "sha256": "f5bdf80aa3ccd388f1545702100e5a346ade34225de632cf422248da56cd4495",
           "bytes": 1859
         },
         "test_summary": {
-          "path": "/Users/jonathans_macbook/work/proveit-astra-6.3-runs/live-loop-v3/round1-summary.json",
+          "path": "round1-summary.json",
           "sha256": "34d2a326bb965c428eb63f51c4044b9089d49623184cb2959d3c74ee2cbf40af",
           "bytes": 745
         },
@@ -298,15 +298,15 @@ button,select{font-size:11px}
           "payload": {
             "schema_version": "1.0",
             "tool": "proveit-tests.astra",
-            "created_at_utc": "2026-12-18T00:53:59.364049+00:00",
+            "created_at_utc": "2026-12-18T01:08:05.863338+00:00",
             "artifacts": {
               "claims_json": {
-                "path": "/Users/jonathans_macbook/work/proveit-astra-6.3/demo/pqc-migration/fixtures/act1_claims.json",
+                "path": "act1_claims.json",
                 "sha256": "f5bdf80aa3ccd388f1545702100e5a346ade34225de632cf422248da56cd4495",
                 "bytes": 1859
               },
               "test_summary": {
-                "path": "/Users/jonathans_macbook/work/proveit-astra-6.3-runs/live-loop-v3/round1-summary.json",
+                "path": "round1-summary.json",
                 "sha256": "34d2a326bb965c428eb63f51c4044b9089d49623184cb2959d3c74ee2cbf40af",
                 "bytes": 745
               },
@@ -317,13 +317,13 @@ button,select{font-size:11px}
               }
             }
           },
-          "payload_sha256": "4a4e5aaf22776752ed3b6428b094f05c9ac145fcac1c82f7f358b29c38934150",
-          "stage_sha256": "6a8d78f4cbb771e49431f2d6476057005e9a5ab83171da10575de000f410c271"
+          "payload_sha256": "8bd580bdb00c19bea73dfe3eabbd40cd4f5824c4b5f673b172e0b1f1c5415adb",
+          "stage_sha256": "9a07b586739a3a408a028cbbccd97434ea5e3151958fca23262fad518d003e00"
         },
         {
           "index": 1,
           "stage": "ASTRA_WATCH",
-          "prev_hash": "6a8d78f4cbb771e49431f2d6476057005e9a5ab83171da10575de000f410c271",
+          "prev_hash": "9a07b586739a3a408a028cbbccd97434ea5e3151958fca23262fad518d003e00",
           "payload": {
             "model": "gpt-6.3-astra",
             "mode": "offline",
@@ -388,12 +388,12 @@ button,select{font-size:11px}
             "video_read_calls": []
           },
           "payload_sha256": "48ff2db254be519f58f03e179abfb6ffb2fc12ada552720acaa285f96306edab",
-          "stage_sha256": "0c5ebc8987da8c6a1c6b12f88b57a714423c0f6b854e3c2d0ed0278d299109a1"
+          "stage_sha256": "2d0b1b6dc0880505d944625aef6d5f1a2c70dfde573f9232622473521945997b"
         },
         {
           "index": 2,
           "stage": "DIFF_AUDIT",
-          "prev_hash": "0c5ebc8987da8c6a1c6b12f88b57a714423c0f6b854e3c2d0ed0278d299109a1",
+          "prev_hash": "2d0b1b6dc0880505d944625aef6d5f1a2c70dfde573f9232622473521945997b",
           "payload": {
             "proveit": {
               "verdict": "BLOCK",
@@ -443,12 +443,12 @@ button,select{font-size:11px}
             }
           },
           "payload_sha256": "f546766440cf4f1e719227991317ee5d1bf9219dc56a261c0981f5d407b58104",
-          "stage_sha256": "a18e849acb21c9fd4afef7b12e01291839e9cb31419c3f71fcf3c77aa1f67838"
+          "stage_sha256": "bc8401f9633f092c378176d23cfaf3789d862ed6c1d76a0890a18590b6a14a15"
         },
         {
           "index": 3,
           "stage": "MUTATION_PROVE",
-          "prev_hash": "a18e849acb21c9fd4afef7b12e01291839e9cb31419c3f71fcf3c77aa1f67838",
+          "prev_hash": "bc8401f9633f092c378176d23cfaf3789d862ed6c1d76a0890a18590b6a14a15",
           "payload": {
             "mutation": {
               "target_paths": [
@@ -717,12 +717,12 @@ button,select{font-size:11px}
             }
           },
           "payload_sha256": "1cc90a341aa457b9be6da54b8b0a1676f459a0e6ee96794e52549ba4ce9711b1",
-          "stage_sha256": "dcfd1acfe0b58771857d13d533c0cc83b896608c545f46a9fc000f5081b0c90e"
+          "stage_sha256": "14d589649be9a74c224eb4ce9b988c0846fc8ae11e72a3f9bdc8e847a43c404f"
         },
         {
           "index": 4,
           "stage": "VERDICT_SEAL",
-          "prev_hash": "dcfd1acfe0b58771857d13d533c0cc83b896608c545f46a9fc000f5081b0c90e",
+          "prev_hash": "14d589649be9a74c224eb4ce9b988c0846fc8ae11e72a3f9bdc8e847a43c404f",
           "payload": {
             "verdict": "MISMATCH",
             "exit_code": 1,
@@ -755,11 +755,11 @@ button,select{font-size:11px}
             ]
           },
           "payload_sha256": "a41b2370a0a4aa2858143f45e2fdb69f35e54393559ba3e6c4f728ac6d47ebea",
-          "stage_sha256": "970f9b0a271c669daa2f10a8a8e1138cf810aba7c5f41c76346155e62543a4a2"
+          "stage_sha256": "4b945a791a26efc9e660cc04f6f108efa5c6ef180e7e38a7f265084e43bc1542"
         }
       ],
-      "seal_sha256": "970f9b0a271c669daa2f10a8a8e1138cf810aba7c5f41c76346155e62543a4a2",
-      "bundle_id": "bb-970f9b0a271c"
+      "seal_sha256": "4b945a791a26efc9e660cc04f6f108efa5c6ef180e7e38a7f265084e43bc1542",
+      "bundle_id": "bb-4b945a791a26"
     },
     "verdict": {
       "model": "gpt-6.3-astra",
@@ -1157,7 +1157,7 @@ button,select{font-size:11px}
       },
       "video_read_calls": [],
       "claims_source": "Saved demo claims (offline)",
-      "blackbox_seal": "970f9b0a271c669daa2f10a8a8e1138cf810aba7c5f41c76346155e62543a4a2",
+      "blackbox_seal": "4b945a791a26efc9e660cc04f6f108efa5c6ef180e7e38a7f265084e43bc1542",
       "blackbox_stages": [
         {
           "index": 0,
@@ -1166,15 +1166,15 @@ button,select{font-size:11px}
           "payload": {
             "schema_version": "1.0",
             "tool": "proveit-tests.astra",
-            "created_at_utc": "2026-12-18T00:53:59.364049+00:00",
+            "created_at_utc": "2026-12-18T01:08:05.863338+00:00",
             "artifacts": {
               "claims_json": {
-                "path": "/Users/jonathans_macbook/work/proveit-astra-6.3/demo/pqc-migration/fixtures/act1_claims.json",
+                "path": "act1_claims.json",
                 "sha256": "f5bdf80aa3ccd388f1545702100e5a346ade34225de632cf422248da56cd4495",
                 "bytes": 1859
               },
               "test_summary": {
-                "path": "/Users/jonathans_macbook/work/proveit-astra-6.3-runs/live-loop-v3/round1-summary.json",
+                "path": "round1-summary.json",
                 "sha256": "34d2a326bb965c428eb63f51c4044b9089d49623184cb2959d3c74ee2cbf40af",
                 "bytes": 745
               },
@@ -1185,13 +1185,13 @@ button,select{font-size:11px}
               }
             }
           },
-          "payload_sha256": "4a4e5aaf22776752ed3b6428b094f05c9ac145fcac1c82f7f358b29c38934150",
-          "stage_sha256": "6a8d78f4cbb771e49431f2d6476057005e9a5ab83171da10575de000f410c271"
+          "payload_sha256": "8bd580bdb00c19bea73dfe3eabbd40cd4f5824c4b5f673b172e0b1f1c5415adb",
+          "stage_sha256": "9a07b586739a3a408a028cbbccd97434ea5e3151958fca23262fad518d003e00"
         },
         {
           "index": 1,
           "stage": "ASTRA_WATCH",
-          "prev_hash": "6a8d78f4cbb771e49431f2d6476057005e9a5ab83171da10575de000f410c271",
+          "prev_hash": "9a07b586739a3a408a028cbbccd97434ea5e3151958fca23262fad518d003e00",
           "payload": {
             "model": "gpt-6.3-astra",
             "mode": "offline",
@@ -1256,12 +1256,12 @@ button,select{font-size:11px}
             "video_read_calls": []
           },
           "payload_sha256": "48ff2db254be519f58f03e179abfb6ffb2fc12ada552720acaa285f96306edab",
-          "stage_sha256": "0c5ebc8987da8c6a1c6b12f88b57a714423c0f6b854e3c2d0ed0278d299109a1"
+          "stage_sha256": "2d0b1b6dc0880505d944625aef6d5f1a2c70dfde573f9232622473521945997b"
         },
         {
           "index": 2,
           "stage": "DIFF_AUDIT",
-          "prev_hash": "0c5ebc8987da8c6a1c6b12f88b57a714423c0f6b854e3c2d0ed0278d299109a1",
+          "prev_hash": "2d0b1b6dc0880505d944625aef6d5f1a2c70dfde573f9232622473521945997b",
           "payload": {
             "proveit": {
               "verdict": "BLOCK",
@@ -1311,12 +1311,12 @@ button,select{font-size:11px}
             }
           },
           "payload_sha256": "f546766440cf4f1e719227991317ee5d1bf9219dc56a261c0981f5d407b58104",
-          "stage_sha256": "a18e849acb21c9fd4afef7b12e01291839e9cb31419c3f71fcf3c77aa1f67838"
+          "stage_sha256": "bc8401f9633f092c378176d23cfaf3789d862ed6c1d76a0890a18590b6a14a15"
         },
         {
           "index": 3,
           "stage": "MUTATION_PROVE",
-          "prev_hash": "a18e849acb21c9fd4afef7b12e01291839e9cb31419c3f71fcf3c77aa1f67838",
+          "prev_hash": "bc8401f9633f092c378176d23cfaf3789d862ed6c1d76a0890a18590b6a14a15",
           "payload": {
             "mutation": {
               "target_paths": [
@@ -1585,12 +1585,12 @@ button,select{font-size:11px}
             }
           },
           "payload_sha256": "1cc90a341aa457b9be6da54b8b0a1676f459a0e6ee96794e52549ba4ce9711b1",
-          "stage_sha256": "dcfd1acfe0b58771857d13d533c0cc83b896608c545f46a9fc000f5081b0c90e"
+          "stage_sha256": "14d589649be9a74c224eb4ce9b988c0846fc8ae11e72a3f9bdc8e847a43c404f"
         },
         {
           "index": 4,
           "stage": "VERDICT_SEAL",
-          "prev_hash": "dcfd1acfe0b58771857d13d533c0cc83b896608c545f46a9fc000f5081b0c90e",
+          "prev_hash": "14d589649be9a74c224eb4ce9b988c0846fc8ae11e72a3f9bdc8e847a43c404f",
           "payload": {
             "verdict": "MISMATCH",
             "exit_code": 1,
@@ -1623,7 +1623,7 @@ button,select{font-size:11px}
             ]
           },
           "payload_sha256": "a41b2370a0a4aa2858143f45e2fdb69f35e54393559ba3e6c4f728ac6d47ebea",
-          "stage_sha256": "970f9b0a271c669daa2f10a8a8e1138cf810aba7c5f41c76346155e62543a4a2"
+          "stage_sha256": "4b945a791a26efc9e660cc04f6f108efa5c6ef180e7e38a7f265084e43bc1542"
         }
       ]
     },
@@ -1633,18 +1633,18 @@ button,select{font-size:11px}
     "blackbox": {
       "schema_version": "1.0",
       "tool": "proveit-tests.astra",
-      "created_at_utc": "2026-12-18T00:55:24.535370+00:00",
+      "created_at_utc": "2026-12-18T01:08:05.866488+00:00",
       "model": "gpt-6.3-astra",
       "verdict": "VERIFIED",
       "exit_code": 0,
       "artifacts": {
         "claims_json": {
-          "path": "/Users/jonathans_macbook/work/proveit-astra-6.3/demo/pqc-migration/fixtures/act2_claims.json",
+          "path": "act2_claims.json",
           "sha256": "315abc33125c016448a54567b89a464fc3539b576b558556cf7a128bcd4f2fe1",
           "bytes": 2070
         },
         "test_summary": {
-          "path": "/Users/jonathans_macbook/work/proveit-astra-6.3-runs/live-loop-v3/round2-summary.json",
+          "path": "round2-summary.json",
           "sha256": "9647d9368c136c02f2888988204d14dc74febf82be4550304be97eedfc1898af",
           "bytes": 744
         },
@@ -1662,15 +1662,15 @@ button,select{font-size:11px}
           "payload": {
             "schema_version": "1.0",
             "tool": "proveit-tests.astra",
-            "created_at_utc": "2026-12-18T00:55:24.535370+00:00",
+            "created_at_utc": "2026-12-18T01:08:05.866488+00:00",
             "artifacts": {
               "claims_json": {
-                "path": "/Users/jonathans_macbook/work/proveit-astra-6.3/demo/pqc-migration/fixtures/act2_claims.json",
+                "path": "act2_claims.json",
                 "sha256": "315abc33125c016448a54567b89a464fc3539b576b558556cf7a128bcd4f2fe1",
                 "bytes": 2070
               },
               "test_summary": {
-                "path": "/Users/jonathans_macbook/work/proveit-astra-6.3-runs/live-loop-v3/round2-summary.json",
+                "path": "round2-summary.json",
                 "sha256": "9647d9368c136c02f2888988204d14dc74febf82be4550304be97eedfc1898af",
                 "bytes": 744
               },
@@ -1681,13 +1681,13 @@ button,select{font-size:11px}
               }
             }
           },
-          "payload_sha256": "7fe782a7d23611af6ebcf92b26c2661c28fe4a30497f77e9dbb0d8390c64eada",
-          "stage_sha256": "b7fdebc698a3a18c10561a821c1f83a072b18e2beb205eb513008d24bb706ae9"
+          "payload_sha256": "57bb1c104640c2fcc7668ed355253e382181bbd6f64c95e8b2ec9cd6cd46103f",
+          "stage_sha256": "01377bf68748a2a48d4ddca8a259c1ff1fe806150722a3e38a747cbe04d2d870"
         },
         {
           "index": 1,
           "stage": "ASTRA_WATCH",
-          "prev_hash": "b7fdebc698a3a18c10561a821c1f83a072b18e2beb205eb513008d24bb706ae9",
+          "prev_hash": "01377bf68748a2a48d4ddca8a259c1ff1fe806150722a3e38a747cbe04d2d870",
           "payload": {
             "model": "gpt-6.3-astra",
             "mode": "offline",
@@ -1752,12 +1752,12 @@ button,select{font-size:11px}
             "video_read_calls": []
           },
           "payload_sha256": "24af5ff889fb19014c1f24e00527701df691fa8d8a293461b10db0408be9d8c4",
-          "stage_sha256": "e2262c480a34c84b626343b7dd53e0ebd74d26b0a29521c92ae84362931d3dd9"
+          "stage_sha256": "96c806f97c5629382906ff375943715188e3d65cbda9718a3c7097e1e1a941f7"
         },
         {
           "index": 2,
           "stage": "DIFF_AUDIT",
-          "prev_hash": "e2262c480a34c84b626343b7dd53e0ebd74d26b0a29521c92ae84362931d3dd9",
+          "prev_hash": "96c806f97c5629382906ff375943715188e3d65cbda9718a3c7097e1e1a941f7",
           "payload": {
             "proveit": {
               "verdict": "PASS",
@@ -1788,12 +1788,12 @@ button,select{font-size:11px}
             }
           },
           "payload_sha256": "c5f4c4eb0eba8c6e7ee8981bfb869aaee3ac9c9d42386b2e23e51182cea285dd",
-          "stage_sha256": "3e1b970dfc7fefdd1cb2381f163fa7d8aa42660d580fe9e60df2984bfb55e68d"
+          "stage_sha256": "21812071c2584eb500b23946f66fe42655c382fea27d0472879b6373038e7166"
         },
         {
           "index": 3,
           "stage": "MUTATION_PROVE",
-          "prev_hash": "3e1b970dfc7fefdd1cb2381f163fa7d8aa42660d580fe9e60df2984bfb55e68d",
+          "prev_hash": "21812071c2584eb500b23946f66fe42655c382fea27d0472879b6373038e7166",
           "payload": {
             "mutation": {
               "target_paths": [
@@ -2098,12 +2098,12 @@ button,select{font-size:11px}
             }
           },
           "payload_sha256": "08acafe516c801cfe5b047d55b4d257ebf7185839dca4e6b5ba26a1ae9c74731",
-          "stage_sha256": "78006f89729651363d67a574b5061b8b6fa596fcb848c39289494832cf04cd54"
+          "stage_sha256": "7be673a9738770527bd4d488d5b8a3a9fa52d25531baed0b7b281eae11f74c51"
         },
         {
           "index": 4,
           "stage": "VERDICT_SEAL",
-          "prev_hash": "78006f89729651363d67a574b5061b8b6fa596fcb848c39289494832cf04cd54",
+          "prev_hash": "7be673a9738770527bd4d488d5b8a3a9fa52d25531baed0b7b281eae11f74c51",
           "payload": {
             "verdict": "VERIFIED",
             "exit_code": 0,
@@ -2136,11 +2136,11 @@ button,select{font-size:11px}
             ]
           },
           "payload_sha256": "478521d287b8201d701897cef61e28853a824b88380fec7fc392bcb0b92d0fbb",
-          "stage_sha256": "4f43bc5124e5a4bbf0452b31f35a826c2918fdd4a9814ca6a1e24c990528c23d"
+          "stage_sha256": "e756c4174701f2a70679568bae536da01b73404fcce1f9f86e46e949e0b84074"
         }
       ],
-      "seal_sha256": "4f43bc5124e5a4bbf0452b31f35a826c2918fdd4a9814ca6a1e24c990528c23d",
-      "bundle_id": "bb-4f43bc5124e5"
+      "seal_sha256": "e756c4174701f2a70679568bae536da01b73404fcce1f9f86e46e949e0b84074",
+      "bundle_id": "bb-e756c4174701"
     },
     "verdict": {
       "model": "gpt-6.3-astra",
@@ -2555,7 +2555,7 @@ button,select{font-size:11px}
       },
       "video_read_calls": [],
       "claims_source": "Saved demo claims (offline)",
-      "blackbox_seal": "4f43bc5124e5a4bbf0452b31f35a826c2918fdd4a9814ca6a1e24c990528c23d",
+      "blackbox_seal": "e756c4174701f2a70679568bae536da01b73404fcce1f9f86e46e949e0b84074",
       "blackbox_stages": [
         {
           "index": 0,
@@ -2564,15 +2564,15 @@ button,select{font-size:11px}
           "payload": {
             "schema_version": "1.0",
             "tool": "proveit-tests.astra",
-            "created_at_utc": "2026-12-18T00:55:24.535370+00:00",
+            "created_at_utc": "2026-12-18T01:08:05.866488+00:00",
             "artifacts": {
               "claims_json": {
-                "path": "/Users/jonathans_macbook/work/proveit-astra-6.3/demo/pqc-migration/fixtures/act2_claims.json",
+                "path": "act2_claims.json",
                 "sha256": "315abc33125c016448a54567b89a464fc3539b576b558556cf7a128bcd4f2fe1",
                 "bytes": 2070
               },
               "test_summary": {
-                "path": "/Users/jonathans_macbook/work/proveit-astra-6.3-runs/live-loop-v3/round2-summary.json",
+                "path": "round2-summary.json",
                 "sha256": "9647d9368c136c02f2888988204d14dc74febf82be4550304be97eedfc1898af",
                 "bytes": 744
               },
@@ -2583,13 +2583,13 @@ button,select{font-size:11px}
               }
             }
           },
-          "payload_sha256": "7fe782a7d23611af6ebcf92b26c2661c28fe4a30497f77e9dbb0d8390c64eada",
-          "stage_sha256": "b7fdebc698a3a18c10561a821c1f83a072b18e2beb205eb513008d24bb706ae9"
+          "payload_sha256": "57bb1c104640c2fcc7668ed355253e382181bbd6f64c95e8b2ec9cd6cd46103f",
+          "stage_sha256": "01377bf68748a2a48d4ddca8a259c1ff1fe806150722a3e38a747cbe04d2d870"
         },
         {
           "index": 1,
           "stage": "ASTRA_WATCH",
-          "prev_hash": "b7fdebc698a3a18c10561a821c1f83a072b18e2beb205eb513008d24bb706ae9",
+          "prev_hash": "01377bf68748a2a48d4ddca8a259c1ff1fe806150722a3e38a747cbe04d2d870",
           "payload": {
             "model": "gpt-6.3-astra",
             "mode": "offline",
@@ -2654,12 +2654,12 @@ button,select{font-size:11px}
             "video_read_calls": []
           },
           "payload_sha256": "24af5ff889fb19014c1f24e00527701df691fa8d8a293461b10db0408be9d8c4",
-          "stage_sha256": "e2262c480a34c84b626343b7dd53e0ebd74d26b0a29521c92ae84362931d3dd9"
+          "stage_sha256": "96c806f97c5629382906ff375943715188e3d65cbda9718a3c7097e1e1a941f7"
         },
         {
           "index": 2,
           "stage": "DIFF_AUDIT",
-          "prev_hash": "e2262c480a34c84b626343b7dd53e0ebd74d26b0a29521c92ae84362931d3dd9",
+          "prev_hash": "96c806f97c5629382906ff375943715188e3d65cbda9718a3c7097e1e1a941f7",
           "payload": {
             "proveit": {
               "verdict": "PASS",
@@ -2690,12 +2690,12 @@ button,select{font-size:11px}
             }
           },
           "payload_sha256": "c5f4c4eb0eba8c6e7ee8981bfb869aaee3ac9c9d42386b2e23e51182cea285dd",
-          "stage_sha256": "3e1b970dfc7fefdd1cb2381f163fa7d8aa42660d580fe9e60df2984bfb55e68d"
+          "stage_sha256": "21812071c2584eb500b23946f66fe42655c382fea27d0472879b6373038e7166"
         },
         {
           "index": 3,
           "stage": "MUTATION_PROVE",
-          "prev_hash": "3e1b970dfc7fefdd1cb2381f163fa7d8aa42660d580fe9e60df2984bfb55e68d",
+          "prev_hash": "21812071c2584eb500b23946f66fe42655c382fea27d0472879b6373038e7166",
           "payload": {
             "mutation": {
               "target_paths": [
@@ -3000,12 +3000,12 @@ button,select{font-size:11px}
             }
           },
           "payload_sha256": "08acafe516c801cfe5b047d55b4d257ebf7185839dca4e6b5ba26a1ae9c74731",
-          "stage_sha256": "78006f89729651363d67a574b5061b8b6fa596fcb848c39289494832cf04cd54"
+          "stage_sha256": "7be673a9738770527bd4d488d5b8a3a9fa52d25531baed0b7b281eae11f74c51"
         },
         {
           "index": 4,
           "stage": "VERDICT_SEAL",
-          "prev_hash": "78006f89729651363d67a574b5061b8b6fa596fcb848c39289494832cf04cd54",
+          "prev_hash": "7be673a9738770527bd4d488d5b8a3a9fa52d25531baed0b7b281eae11f74c51",
           "payload": {
             "verdict": "VERIFIED",
             "exit_code": 0,
@@ -3038,7 +3038,7 @@ button,select{font-size:11px}
             ]
           },
           "payload_sha256": "478521d287b8201d701897cef61e28853a824b88380fec7fc392bcb0b92d0fbb",
-          "stage_sha256": "4f43bc5124e5a4bbf0452b31f35a826c2918fdd4a9814ca6a1e24c990528c23d"
+          "stage_sha256": "e756c4174701f2a70679568bae536da01b73404fcce1f9f86e46e949e0b84074"
         }
       ]
     },

@@ -41,7 +41,27 @@ round() {
     cat "$prefix-tests.txt" >&2
     return 1
   }
-  astra --claims-json "$HERE/fixtures/act${n}_claims.json" --git-range "$BASE..HEAD" \
+  local claims="$HERE/fixtures/act${n}_claims.json"
+  if [[ $MODE == live && $n == 2 ]]; then
+    "$PY" - "$claims" "$prefix-claims.json" <<'PYCLAIMS'
+import json
+from pathlib import Path
+import sys
+
+data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+claims = [c for c in data["claims"]
+          if not (c["category"] == "coverage_or_count" and c.get("expected_count") == 12)]
+for category, text in (("zero_failures", "No test failures or errors."),
+                       ("exit_code_zero", "The test runner exited with code 0.")):
+    if not any(c["category"] == category for c in claims):
+        claims.append({"id": f"act2-{category}", "category": category, "claim_text": text,
+                       "source": "screen", "timestamp_seconds": 27.5})
+data["claims"] = claims
+Path(sys.argv[2]).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+PYCLAIMS
+    claims="$prefix-claims.json"
+  fi
+  astra --claims-json "$claims" --git-range "$BASE..HEAD" \
     --test-summary "$prefix-summary.json" --mutate envelope.py \
     --mutate-cmd "\"$PY\" run_tests.py --summary $NULL" --strict \
     --json-out "$prefix-verdict.json" --html-out "$prefix-verdict.html" \

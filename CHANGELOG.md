@@ -2,6 +2,14 @@
 
 ## 0.3.0 (Alien-Tech)
 
+### Fixed
+
+- Stop timed-out mutation process groups on POSIX and exclude Python tests
+  from directory discovery. Resolve relative targets against `--mutate-cwd`
+  for both execution and sealing.
+- Keep absolute artifact directories out of Black Boxes and the Flight Recorder.
+- Allow additional passing regression tests in the live PQC repair round.
+
 ### Added
 
 - Replay both rounds of the PQC simulation in the interactive Flight Recorder.
