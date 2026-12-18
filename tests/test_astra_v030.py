@@ -282,11 +282,11 @@ def test_offline_loop_both_acts(tmp_path):
     subprocess.run(["git", "apply", "fixes/act1-fake-green.patch"], cwd=expected, check=True)
     subprocess.run(["git", "apply", out / "round1-fake-green.patch"], cwd=replay, check=True)
     test_file = "tests/test_envelope.py"
-    assert (replay / test_file).read_bytes() == (expected / test_file).read_bytes()
-    assert (replay / "envelope.py").read_bytes() == (DEMO / "envelope.py").read_bytes()
+    assert (replay / test_file).read_text(encoding="utf-8") == (expected / test_file).read_text(encoding="utf-8")
+    assert (replay / "envelope.py").read_text(encoding="utf-8") == (DEMO / "envelope.py").read_text(encoding="utf-8")
     subprocess.run(["git", "apply", out / "round2-autonomous.patch"], cwd=replay, check=True)
-    assert (replay / test_file).read_bytes() == (DEMO / test_file).read_bytes()
-    assert (replay / "envelope.py").read_bytes() == (DEMO / "fixes/envelope_fixed.py").read_bytes()
+    assert (replay / test_file).read_text(encoding="utf-8") == (DEMO / test_file).read_text(encoding="utf-8")
+    assert (replay / "envelope.py").read_text(encoding="utf-8") == (DEMO / "fixes/envelope_fixed.py").read_text(encoding="utf-8")
 
 
 def test_flight_recorder_is_self_contained_and_sealed():
