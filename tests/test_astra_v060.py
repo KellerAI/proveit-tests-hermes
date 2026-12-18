@@ -163,7 +163,7 @@ def test_executable_guard(tmp_path):
     def run(code):
         result = run_hook(tmp_path, hook)
         assert result.returncode == code, result.stderr
-        return result.stdout.decode()
+        return result.stdout.decode("utf-8", errors="replace")
 
     assert "BLOCK" in run(1)
     git(tmp_path, "commit", "--allow-empty", "-m", "unchanged")
@@ -333,7 +333,7 @@ def push_updates(repo, updates, code):
     result = run_hook(repo, hook, updates.encode())
     assert result.returncode == code, (result.stdout, result.stderr)
     assert not list((repo / ".git").glob("proveit-push.*"))
-    return result.stdout.decode()
+    return result.stdout.decode("utf-8", errors="replace")
 
 
 def test_push_non_head_and_replay_updates(tmp_path):
