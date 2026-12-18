@@ -83,19 +83,33 @@ def _verify(claim, bundle):
     if category == "coverage_or_count" and claim.expected_count is not None:
         key, count = "passed", run.passed
         others = [run.failed, run.errors, run.skipped]
-        not_passed = sum(v or 0 for v in others)
-        if count is None and run.total is not None and not_passed:
-            # Known failures, errors and skips cap the passing count below the total.
-            # When all three are known (zero included) the passing count is exact.
+        case_values = list(run.test_cases.values())
+        min_others = [
+            c if c is not None else case_values.count(st)
+            for c, st in zip(others, ("failed", "error", "skipped"))
+        ]
+        not_passed = sum(min_others)
+        rec_passed = case_values.count("passed")
+        if count is None and run.total is not None and (not_passed or rec_passed):
+            # Known failures, errors and skips (aggregate or recorded) cap passing cases,
+            # while recorded passing cases provide a lower bound.
             most = max(run.total - not_passed, 0)
-            exact = None not in others
-            bound = "" if exact else "at most "
+            least = rec_passed
+            exact = (None not in others) or (least == most)
+            if exact:
+                bound = f"{most} passed"
+            elif least:
+                bound = f"{least}..{most} passed"
+            else:
+                bound = f"at most {most} passed"
             reason = (f"Runner reports {run.total} total with {not_passed} not passed, "
-                      f"so {bound}{most} passed, claimed {claim.expected_count}.")
-            wrong = claim.expected_count != most if exact else claim.expected_count > most
+                      f"so {bound}, claimed {claim.expected_count}.")
+            wrong = (claim.expected_count != most) if exact else (
+                claim.expected_count < least or claim.expected_count > most
+            )
             if blocked or wrong:
                 return "MISMATCH", reason + (" " + integrity if blocked else "")
-            if None in others or active:
+            if not exact or active:
                 return "UNVERIFIED", reason + (" " + integrity if active else "")
             return "VERIFIED", reason
         if count is None:

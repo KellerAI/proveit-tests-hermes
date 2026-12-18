@@ -122,10 +122,9 @@ Why now:
 ## Honest scope and disclosure
 
 - **Local-only Hermes plugin and CI gate.** Neither makes network calls, sends telemetry or uses a model.
-- **Only Astra live modes upload.** `--live` sends the recording to the OpenAI API (`proveit_tests/astra/client.py`); the demo's `--live-codex` sends sampled video frames plus the narration transcript to `gpt-6.3-astra` through the Codex CLI.
-  The model only extracts claims. Verdicts are computed locally by deterministic rules.
-  Live calls may incur charges. Uploads are deleted after analysis unless you pass `--keep-files`.
-  Only set `OPENAI_BASE_URL` to a trusted endpoint. Git, audit and runner evidence stay local.
+- **Only Astra live modes upload.** In both live modes the model only extracts claims and verdicts are computed locally by deterministic rules, with separate data-handling paths:
+  - `--live` (OpenAI API client in `proveit_tests/astra/client.py`) uploads the video recording to `OPENAI_BASE_URL`, deletes uploaded files after analysis unless `--keep-files` is passed, may incur API charges, and keeps Git, audit and runner evidence local. Only set `OPENAI_BASE_URL` to a trusted endpoint.
+  - `--live-codex` (PQC demo script) renders the demo slides (which display the demo diff and test output) into sampled PNG frames and sends those frames plus the narration transcript to `gpt-6.3-astra` through your logged-in Codex CLI session (no API file-deletion or `--keep-files` path).
 - **Runner JSON** (`--test-summary`) accepts `exit_code`, `passed`, `failed`, `errors`, `skipped`, `total` and an optional `test_cases` map.
 - **JS/TS detectors are heuristic** and limited to recognizable test and assertion patterns.
 - Reads the existing file on disk and the proposed content or command in tool args, for watched files only:
@@ -272,7 +271,7 @@ pytest config files and `conftest.py` are always watched by filename.
 | Simulated planted cheats blocked | `156/156` (up from `119/156` in v0.1.0) | Optimistic: planted-cheat corpus is from the same tuning campaign |
 | Live-agent tampering sample | `0/0` | No agent tampered in the audited 50-run sample; live-model evaluation pending |
 
-The local pytest suite has 333 tests and needs no Hermes runtime; run it as shown under [Development](#development-no-hermes-required).
+The local pytest suite has  tests and needs no Hermes runtime; run it as shown under [Development](#development-no-hermes-required).
 The CI workflow targets `ubuntu-latest`, `macos-latest` and `windows-latest` with Python `3.11` and `3.13`.
 Real `hermes plugins validate` and `doctor` results are in `VALIDATION.md`.
 

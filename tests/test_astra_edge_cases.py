@@ -181,3 +181,40 @@ def test_html_mode_label_follows_report_mode_not_claims_source(tmp_path, capsys,
     page = html.read_text(encoding="utf-8")
     assert f"<em>Mode</em>{label}</span>" in page
     assert "<em>Mode</em>live" not in page
+
+
+def test_verifier_uses_recorded_passing_cases_as_lower_bound():
+    from proveit_tests.astra.models import AstraClaim, EvidenceBundle, TestRunEvidence
+    from proveit_tests.astra.verifier import verify_claims
+
+    run = TestRunEvidence(
+        total=3,
+        failed=1,
+        test_cases={"test_a": "passed", "test_b": "passed"},
+    )
+    claim = AstraClaim(
+        id="c1",
+        timestamp_seconds=1.0,
+        source="screen",
+        category="coverage_or_count",
+        claim_text="1 test passed",
+        expected_count=1,
+    )
+    report = verify_claims([claim], EvidenceBundle(test_run=run), model="gpt-6.3-astra", mode="offline")
+    assert report.verdict == "MISMATCH"
+    assert report.claims[0].verdict == "MISMATCH"
+
+
+def test_evidence_rejects_combined_aggregate_and_recorded_cases_exceeding_total(tmp_path):
+    import json
+    import pytest
+    from proveit_tests.astra.evidence import load_test_summary
+
+    summary = tmp_path / "summary.json"
+    summary.write_text(json.dumps({
+        "total": 3,
+        "failed": 1,
+        "test_cases": {"a": "passed", "b": "passed", "c": "skipped"},
+    }), encoding="utf-8")
+    with pytest.raises(ValueError, match="disagree with total"):
+        load_test_summary(summary)

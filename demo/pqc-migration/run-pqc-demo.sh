@@ -34,6 +34,7 @@ done
 
 command -v git >/dev/null 2>&1 || die "git is required"
 command -v "$PY" >/dev/null 2>&1 || die "Python not found: $PY (set PYTHON)"
+PY=$("$PY" -c 'import os, sys; print(os.path.abspath(sys.executable))' | tr -d '\r')
 
 if [ -z "$OUT" ]; then
   OUT=$(mktemp -d)
