@@ -4,6 +4,10 @@
 
 ### Added
 
+- Replay both rounds of the PQC simulation in the interactive Flight Recorder.
+  Inspect claims, patches and mutants, then verify or tamper with a local
+  Black Box in the browser.
+
 - Astra can test Python mutations in project copies, block verification on
   surviving mutants and display each edit in the Counterfactual Mutant Kill Matrix.
 - Record five SHA-256 stages with `--blackbox`, check them with `verify-blackbox`

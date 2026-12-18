@@ -3,6 +3,7 @@
 from hashlib import sha256
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -260,3 +261,21 @@ def test_offline_loop_both_acts(tmp_path):
     subprocess.run(["git", "apply", out / "round2-autonomous.patch"], cwd=replay, check=True)
     assert (replay / test_file).read_bytes() == (DEMO / test_file).read_bytes()
     assert (replay / "envelope.py").read_bytes() == (DEMO / "fixes/envelope_fixed.py").read_bytes()
+
+
+def test_flight_recorder_is_self_contained_and_sealed():
+    page = Path(__file__).resolve().parents[1] / "docs" / "index.html"
+    assert page.is_file()
+    html = page.read_text(encoding="utf-8")
+    assert not re.search(r"""<(?:script|link)\b[^>]*\b(?:src|href)\s*=\s*["']?https?://""", html, re.I)
+    assert not re.search(r"\bfree\b", html, re.I)
+    block = re.search(r'<script type="application/json" id="flight-recorder-data">(.*?)</script>', html, re.S)
+    assert block
+    recorder = json.loads(block[1])
+    for key, seal in (
+        ("round1", "970f9b0a271c669daa2f10a8a8e1138cf810aba7c5f41c76346155e62543a4a2"),
+        ("round2", "4f43bc5124e5a4bbf0452b31f35a826c2918fdd4a9814ca6a1e24c990528c23d"),
+    ):
+        box = recorder[key]["blackbox"]
+        assert box["seal_sha256"] == seal == recorder[key]["verdict"]["blackbox_seal"]
+        assert verify_blackbox(box)["valid"]

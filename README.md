@@ -9,6 +9,11 @@ ProveIt Tests is a Hermes plugin that catches those edits at the ship point, bef
 It is deterministic: Python AST plus regex, with no model calls.
 Astra Watch & Verify adds a separate CLI that checks what an agent *says* it did against the Git diff and the test results.
 
+[Open the v0.3.0 Flight Recorder](https://kellerai.github.io/proveit-tests-hermes/) to replay the PQC simulation.
+Scrub through the claims, inspect the fault that survived the Mutation Prover,
+and follow Closed-Loop Remediation from the blocked change to the verified repair.
+You can also verify both SHA-256 seals in your browser and simulate a one-byte change.
+
 What it catches:
 
 - removed or loosened asserts, deleted tests, and expected values rewritten to match failing output
