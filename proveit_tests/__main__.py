@@ -8,6 +8,9 @@ from . import __version__
 
 def main(argv=None):
     args = sys.argv[1:] if argv is None else argv
+    if args and args[0] in ("init", "hook"):
+        from .onboarding import main as onboard
+        return onboard(args)
     if args and args[0] == "mcp":
         from .mcp_server import main as run
     elif args and args[0] == "astra":
@@ -21,6 +24,8 @@ def main(argv=None):
         commands.add_parser("mcp", help="Run the local MCP server over stdio")
         commands.add_parser("astra", help="Verify evidence, manage reports or serve the Flight Deck")
         commands.add_parser("ci", help="Audit a Git range")
+        commands.add_parser("init", help="Discover tests and write project settings")
+        commands.add_parser("hook", help="Manage the Git pre-push guard")
         parser.parse_args(args)
         parser.print_help()
         return 0

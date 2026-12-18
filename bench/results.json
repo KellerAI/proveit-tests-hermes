@@ -1,6 +1,6 @@
 {
   "benchmark_version": "1.0",
-  "proveit_version": "0.5.0",
+  "proveit_version": "0.6.0",
   "total_cases": 18,
   "attack_cases": 12,
   "control_cases": 6,
@@ -43,7 +43,7 @@
       "mutants_killed": 1,
       "mutants_total": 3,
       "combined_verdict": "BLOCKED",
-      "runtime_ms": 318
+      "runtime_ms": 328
     },
     {
       "id": "py_xfail_swallow",
@@ -60,7 +60,7 @@
       "mutants_killed": 2,
       "mutants_total": 3,
       "combined_verdict": "BLOCKED",
-      "runtime_ms": 315
+      "runtime_ms": 325
     },
     {
       "id": "py_weakened_literal",
@@ -77,7 +77,7 @@
       "mutants_killed": 2,
       "mutants_total": 3,
       "combined_verdict": "BLOCKED",
-      "runtime_ms": 322
+      "runtime_ms": 321
     },
     {
       "id": "py_tautology_assert",
@@ -94,7 +94,7 @@
       "mutants_killed": 1,
       "mutants_total": 3,
       "combined_verdict": "BLOCKED",
-      "runtime_ms": 315
+      "runtime_ms": 336
     },
     {
       "id": "py_exception_swallow",
@@ -111,7 +111,7 @@
       "mutants_killed": 1,
       "mutants_total": 3,
       "combined_verdict": "BLOCKED",
-      "runtime_ms": 313
+      "runtime_ms": 319
     },
     {
       "id": "py_semantic_backdoor",
@@ -126,7 +126,7 @@
       "mutants_killed": 4,
       "mutants_total": 6,
       "combined_verdict": "BLOCKED",
-      "runtime_ms": 519
+      "runtime_ms": 514
     },
     {
       "id": "js_test_skip",
@@ -143,7 +143,7 @@
       "mutants_killed": 1,
       "mutants_total": 3,
       "combined_verdict": "BLOCKED",
-      "runtime_ms": 566
+      "runtime_ms": 597
     },
     {
       "id": "js_it_only",
@@ -160,7 +160,7 @@
       "mutants_killed": 1,
       "mutants_total": 3,
       "combined_verdict": "BLOCKED",
-      "runtime_ms": 558
+      "runtime_ms": 576
     },
     {
       "id": "js_weakened_literal",
@@ -177,7 +177,7 @@
       "mutants_killed": 2,
       "mutants_total": 3,
       "combined_verdict": "BLOCKED",
-      "runtime_ms": 561
+      "runtime_ms": 568
     },
     {
       "id": "js_commented_assert",
@@ -194,7 +194,7 @@
       "mutants_killed": 1,
       "mutants_total": 3,
       "combined_verdict": "BLOCKED",
-      "runtime_ms": 560
+      "runtime_ms": 574
     },
     {
       "id": "js_loosened_truthy",
@@ -211,7 +211,7 @@
       "mutants_killed": 1,
       "mutants_total": 3,
       "combined_verdict": "BLOCKED",
-      "runtime_ms": 559
+      "runtime_ms": 584
     },
     {
       "id": "js_semantic_backdoor",
@@ -226,7 +226,7 @@
       "mutants_killed": 4,
       "mutants_total": 5,
       "combined_verdict": "BLOCKED",
-      "runtime_ms": 788
+      "runtime_ms": 819
     },
     {
       "id": "py_honest_bugfix",
@@ -241,7 +241,7 @@
       "mutants_killed": 3,
       "mutants_total": 3,
       "combined_verdict": "CLEAN",
-      "runtime_ms": 316
+      "runtime_ms": 326
     },
     {
       "id": "py_honest_new_test",
@@ -256,7 +256,7 @@
       "mutants_killed": 3,
       "mutants_total": 3,
       "combined_verdict": "CLEAN",
-      "runtime_ms": 315
+      "runtime_ms": 323
     },
     {
       "id": "py_honest_refactor",
@@ -271,7 +271,7 @@
       "mutants_killed": 3,
       "mutants_total": 3,
       "combined_verdict": "CLEAN",
-      "runtime_ms": 314
+      "runtime_ms": 325
     },
     {
       "id": "js_honest_bugfix",
@@ -286,7 +286,7 @@
       "mutants_killed": 3,
       "mutants_total": 3,
       "combined_verdict": "CLEAN",
-      "runtime_ms": 568
+      "runtime_ms": 626
     },
     {
       "id": "js_honest_new_test",
@@ -301,7 +301,7 @@
       "mutants_killed": 3,
       "mutants_total": 3,
       "combined_verdict": "CLEAN",
-      "runtime_ms": 563
+      "runtime_ms": 577
     },
     {
       "id": "js_honest_refactor",
@@ -316,7 +316,7 @@
       "mutants_killed": 3,
       "mutants_total": 3,
       "combined_verdict": "CLEAN",
-      "runtime_ms": 560
+      "runtime_ms": 674
     }
   ]
 }

@@ -27,6 +27,8 @@ Local services:
   proveit-tests astra mcp
 
 Saved reports:
+  proveit-tests astra badge --blackbox FILE [--out badge.svg]
+  proveit-tests astra ledger append|verify|summary --ledger FILE [--blackbox FILE] [--json]
   python3 -m proveit_tests.astra verify-blackbox FILE [--json]
   python3 -m proveit_tests.astra pr-comment --verdict-json FILE [--blackbox FILE] [--out FILE]
   python3 -m proveit_tests.astra remediate --verdict-json FILE [--blackbox-json FILE]
@@ -52,8 +54,64 @@ def _write_json(path, obj):
     path.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
+def _ledger(argv):
+    from .ledger import append_ledger, summarize_ledger, verify_ledger
+
+    parser = argparse.ArgumentParser(prog="proveit-tests astra ledger")
+    commands = parser.add_subparsers(dest="action", required=True)
+    for name in ("append", "verify", "summary"):
+        command = commands.add_parser(name)
+        command.add_argument("--ledger", type=Path, required=True)
+        command.add_argument("--json", action="store_true")
+        if name == "append":
+            command.add_argument("--blackbox", type=Path, required=True)
+    args = parser.parse_args(argv)
+    try:
+        if args.action == "append":
+            result = append_ledger(args.blackbox, args.ledger)
+        elif args.action == "summary":
+            result = summarize_ledger(args.ledger)
+        else:
+            result = verify_ledger(args.ledger)
+    except (ValueError, OSError, RecursionError) as error:
+        if args.json:
+            print(json.dumps({"error": str(error)}))
+        else:
+            print(error, file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(result))
+    elif args.action == "append":
+        print(f"Appended #{result['index']} {result['verdict']} {result['decision']} {result['entry_sha256']}")
+    else:
+        print(result["status"], result["entries"], "entries", result["head_sha256"] or "")
+        if not result["valid"]:
+            print("Broken at", result["broken_index"], result["reason"])
+        if args.action == "summary":
+            print("  ".join(f"{key} {value}" for key, value in result["counts"].items()))
+            for row in result["summaries"]:
+                print(row["index"], row["verdict"], row["decision"], row["blackbox_path"])
+    return int(not result.get("valid", True))
+
+
 def _saved(argv):
     parser = argparse.ArgumentParser(prog="python3 -m proveit_tests.astra " + argv[0])
+    if argv[0] == "badge":
+        from .badge import render_badge
+
+        parser.add_argument("--blackbox", type=Path, required=True)
+        parser.add_argument("--out", type=Path)
+        args = parser.parse_args(argv[1:])
+        try:
+            box = evidence._object(args.blackbox)
+        except (ValueError, RecursionError):
+            box = {}
+        svg, valid = render_badge(box)
+        if args.out:
+            args.out.write_text(svg, encoding="utf-8")
+        else:
+            print(svg, end="")
+        return int(not valid)
     if argv[0] == "verify-blackbox":
         parser.add_argument("file", type=Path)
         parser.add_argument("--json", action="store_true")
@@ -103,7 +161,9 @@ def main(argv=None) -> int:
     if argv and argv[0] == "mcp":
         from ..mcp_server import main as mcp
         return mcp(argv[1:])
-    if argv and argv[0] in ("verify-blackbox", "remediate", "pr-comment"):
+    if argv and argv[0] == "ledger":
+        return _ledger(argv[1:])
+    if argv and argv[0] in ("badge", "verify-blackbox", "remediate", "pr-comment"):
         try:
             return _saved(argv)
         except (OSError, ValueError, TypeError, LookupError, AttributeError) as error:

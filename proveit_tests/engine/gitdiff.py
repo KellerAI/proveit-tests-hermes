@@ -211,6 +211,13 @@ def _diff_findings(analyzer: FileAnalyzer, path: str, old: str, new: str) -> lis
     ]
 
 
+def parse_git_range(git_range: str) -> tuple[str, str]:
+    base, sep, head = git_range.partition("..")
+    if not (base and sep and head) or head.startswith(".") or ".." in head:
+        raise ValueError("Expected a Git range BASE..HEAD")
+    return base, head
+
+
 def inspect_diff(repo: str | Path, base: str, head: str = "HEAD") -> Comparison:
     return Repository(repo).compare(base, head)
 

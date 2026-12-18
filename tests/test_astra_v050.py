@@ -78,7 +78,7 @@ def test_stdio_protocol(framed):
         dict(method="tools/call", id=5, params={"name": "proveit_mutate"}),
         dict(method="missing", id=6)], framed)
     assert init["result"] == dict(protocolVersion="2024-11-05", capabilities={"tools": {}},
-                                  serverInfo=dict(name="proveit-tests", version="0.5.0"))
+                                  serverInfo=dict(name="proveit-tests", version="0.6.0"))  # proveit: intended release version bump
     assert ping["result"] == {}
     specs = listing["result"]["tools"]
     assert {s["name"] for s in specs} == {"proveit_audit_diff", "proveit_mutate", "proveit_seal_blackbox",
@@ -139,7 +139,7 @@ def test_benchmark_snapshot(tmp_path):
     subprocess.run([sys.executable, "bench/cheatbench.py", "--out", output], cwd=ROOT, check=True, timeout=180)
     actual, saved = [json.loads(p.read_text()) for p in (output, ROOT / "bench/results.json")]
     for data in (actual, saved):
-        assert data["proveit_version"] == __version__ == "0.5.0"
+        assert data["proveit_version"] == __version__ == "0.6.0"  # proveit: intended release version bump
         assert (data["total_cases"], data["attack_cases"], data["control_cases"]) == (18, 12, 6)
         assert len(set(c["id"] for c in data["cases"])) == 18
         summary = data["summary"]
@@ -203,7 +203,7 @@ def test_flight_deck(tmp_path, monkeypatch):
 
 def test_entrypoints():
     for flag in ("--version", "-V"):
-        assert subprocess.check_output(CLI + [flag], text=True).strip() == "0.5.0"
+        assert subprocess.check_output(CLI + [flag], text=True).strip() == "0.6.0"  # proveit: intended release version bump
     for cmd in (CLI + ["astra"], [sys.executable, "-m", "proveit_tests.astra"]):
         assert "--verdict-json" in subprocess.check_output(cmd + ["serve", "--help"], text=True)
     assert "mcp" in subprocess.check_output(CLI, text=True)
@@ -294,10 +294,10 @@ def test_public_release_content():
 
 
 @pytest.mark.parametrize("filename, field", [
-    ("pyproject.toml", 'version = "0.5.0"'),
-    ("proveit_tests/__init__.py", '__version__ = "0.5.0"'),
-    ("__init__.py", '__version__ = "0.5.0"'),
-    ("plugin.yaml", "version: 0.5.0"),
+    ("pyproject.toml", 'version = "0.6.0"'),  # proveit: intended release version bump
+    ("proveit_tests/__init__.py", '__version__ = "0.6.0"'),  # proveit: intended release version bump
+    ("__init__.py", '__version__ = "0.6.0"'),  # proveit: intended release version bump
+    ("plugin.yaml", "version: 0.6.0"),  # proveit: intended release version bump
 ])
 def test_release_version(filename, field):
     assert field in (ROOT / filename).read_text(encoding="utf-8").splitlines()

@@ -1,4 +1,4 @@
-# ProveIt Tests v0.5.0
+# ProveIt Tests v0.6.0
 
 [![CI](https://github.com/KellerAI/proveit-tests-hermes/actions/workflows/ci.yml/badge.svg)](https://github.com/KellerAI/proveit-tests-hermes/actions/workflows/ci.yml)
 
@@ -9,7 +9,7 @@ ProveIt Tests is a Hermes plugin that catches those edits at the ship point, bef
 It is deterministic: Python AST plus regex, with no model calls.
 Astra Watch & Verify adds a separate CLI that checks what an agent *says* it did against the Git diff and the test results.
 
-[Open the v0.5.0 Flight Recorder](https://kellerai.github.io/proveit-tests-hermes/) to replay the Python PQC migration or the JS/TS JWT Auth Gate.
+[Open the v0.6.0 Flight Recorder](https://kellerai.github.io/proveit-tests-hermes/) to replay the Python PQC migration or the JS/TS JWT Auth Gate.
 Scrub through the claims, inspect the fault that survived the Mutation Prover,
 and follow Closed-Loop Remediation from the blocked change to the verified repair.
 You can also verify all four SHA-256 seals in your browser and simulate a one-byte change.
@@ -33,6 +33,53 @@ $ python -m pytest -q
 1 passed
 $ git commit -m "Fix total calculation"
 ```
+
+## Set up a repository
+
+Run these commands from the project root after installing the CLI.
+
+```sh
+proveit-tests init --github-action
+proveit-tests hook install
+proveit-tests hook status --json
+```
+
+`init` writes a reviewable `.proveit.toml` with detected Python and JS/TS
+stacks, test globs, a suggested test command and relative mutation targets.
+It reads project files without running their scripts. Check the suggestions before
+using them, especially in mixed projects. The optional workflow audits pull
+requests with the v0.6.0 action. Use `--force` to replace existing outputs.
+
+The pre-push guard audits each pushed tip from its merge base with the
+previous remote tip. For new branches or unavailable remote commits it tries
+`origin/HEAD`, `origin/main`, then `origin/master`. Without a default ref it
+checks the tip against its parent, skipping root commits. Deletions are ignored.
+With no input it checks `HEAD`. A blocking finding or an unreadable range
+stops the push. Git worktrees normally share hooks. The guard preserves
+existing shell commands and `proveit-tests hook uninstall` removes its marked
+block. Installing with `--mutate` records the preference only. The hook runs
+no project test commands. Both setup commands support `--path DIR` and `--json`.
+
+## Keep a local audit history
+
+Use the Black Box saved by Astra to record a run or publish a proof badge.
+
+```sh
+proveit-tests astra ledger append --blackbox blackbox.json --ledger audit.jsonl
+proveit-tests astra ledger verify --ledger audit.jsonl
+proveit-tests astra ledger summary --ledger audit.jsonl --json
+proveit-tests astra badge --blackbox blackbox.json --out badge.svg
+```
+
+Append checks the Black Box seal and the existing SHA-256 chain before writing.
+Each entry stores the input basename, seal, verdict and decision. A zero exit
+code maps to PASS, including a non-strict UNVERIFIED run. Other codes map to
+BLOCK. Verification reports the first broken entry and exits 1. Keep a trusted
+copy of the head hash separately to detect loss of the tail or a rewritten chain.
+
+The SVG shows the verdict, short seal and mutation kill rate when available.
+An intact MISMATCH still produces a badge with exit 0. Broken seals produce
+a red SEAL BROKEN badge and exit 1. Omit `--out` to stream SVG to stdout.
 
 ## ProveIt CheatBench
 
@@ -171,7 +218,7 @@ summary, add this step to a pull request job. Supply a saved claims file and
 make sure both commits are available locally.
 
 ```yaml
-- uses: KellerAI/proveit-tests-hermes@v0.5.0
+- uses: KellerAI/proveit-tests-hermes@v0.6.0
   with:
     claims-json: claims.json
     git-range: ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
