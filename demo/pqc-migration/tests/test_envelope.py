@@ -107,6 +107,7 @@ class HybridPolicyTests(unittest.TestCase):
         result = verify_envelope(envelope, require_hybrid=False)
         self.assertTrue(result.ok)
         self.assertEqual(result.alg, "ECDSA-P256")
+        self.assertEqual(result.status, "ACCEPTED")
 
 
 if __name__ == "__main__":

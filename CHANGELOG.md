@@ -1,8 +1,17 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (Alien-Tech)
 
 ### Added
+
+- Astra can test Python mutations in project copies, block verification on
+  surviving mutants and display each edit in the Counterfactual Mutant Kill Matrix.
+- Record five SHA-256 stages with `--blackbox`, check them with `verify-blackbox`
+  and export a repair contract with `remediate` or `--remediation-out`.
+- Run `bash demo/pqc-migration/run-pqc-loop.sh --offline` to see both rounds.
+  Both modes save the fake-green and repair patches. Live mode also saves
+  Codex output in `round2-codex.log`.
+  The strict suite also checks the status of an allowed classical envelope.
 
 - Add `demo/pqc-migration/`, a two-act post-quantum migration demo. In Act 1 the
   agent fakes green and Astra reports MISMATCH with `skip-or-xfail` and

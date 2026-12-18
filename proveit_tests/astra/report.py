@@ -50,6 +50,11 @@ def _findings(report):
                    ("Waived · " if f.get("waived") else "") + str(f.get("detail", "")))
 
 
+def _mutation_summary(run):
+    return (f"{run.kill_rate:.1f}% kill rate · {run.killed} killed · {run.survived} survived · "
+            f"{run.timed_out} timed out (included in kill rate)")
+
+
 def format_text(report: WatchVerifyReport) -> str:
     source = report.claims_source or report.mode
     lines = [f"Astra Watch & Verify  [{report.verdict}]  {report.model} · {source}",
@@ -65,6 +70,14 @@ def format_text(report: WatchVerifyReport) -> str:
         lines.append("\nProveIt findings")
         for location, rule, detail in _findings(report):
             lines.append(f"  {location}  {rule}  {detail}".rstrip())
+    mutation = report.evidence.mutation
+    if mutation:
+        lines.extend(["\nCounterfactual Mutant Kill Matrix", _mutation_summary(mutation)])
+        for m in mutation.mutants:
+            lines.append(f"  {m.id} [{m.status}] {m.file}:{m.line} {m.kind}  {m.original} -> {m.mutated}")
+    if report.blackbox_seal:
+        lines.extend(["\nFlight Recorder Black Box", "seal_sha256 " + report.blackbox_seal])
+        lines.extend(f"  {s['index']} {s['stage']}  {s['stage_sha256']}" for s in report.blackbox_stages)
     return "\n".join(lines)
 
 
@@ -165,7 +178,7 @@ b:before,.legend span:before{
   box-shadow:0 0 0 1px #334155,inset 0 -1px 1px rgba(9,19,34,0.45),0 0 5px color-mix(in srgb,var(--dot) 55%,transparent);
 }
 /* Backlit dark-cockpit annunciator legend for primary verdict */
-header b{
+header b,.matrix b{
   font-size:14px;letter-spacing:.14em;gap:12px;padding:12px 18px;border-radius:2px;
   color:var(--backlit);text-shadow:0 0 10px color-mix(in srgb,var(--lamp) 45%,transparent);
   background:linear-gradient(180deg,#0B1422 0%,#142236 100%);
@@ -173,7 +186,7 @@ header b{
   box-shadow:inset 0 2px 4px rgba(0,0,0,0.68),inset 0 -1px 0 rgba(255,255,255,0.12),
     0 0 0 2px #CBD5E1,0 0 0 3px #94A3B8,0 4px 10px rgba(11,27,46,0.16);
 }
-header b:before{
+header b:before,.matrix b:before{
   width:11px;height:11px;
   background:radial-gradient(circle at 34% 26%,#FFFFFF 0%,var(--lamp) 46%,var(--lamp-deep) 100%);
   box-shadow:0 0 0 1.5px #050910,0 0 0 2.5px #334155,0 0 12px var(--lamp);
@@ -290,6 +303,11 @@ blockquote{
 .context dt a{color:inherit;text-decoration:none}
 .context dt a:hover{color:#1655a2}
 .audit{position:relative;margin-top:30px;padding:25px}
+.matrix b{padding:6px 9px;font-size:11px;letter-spacing:.08em;gap:9px}
+.matrix td{vertical-align:top}
+.instrument{margin:16px 0 8px;background:var(--brush);box-shadow:var(--well);
+  border:var(--line);border-radius:6px;padding:12px 15px;display:block;font:13px var(--mono)}
+.chain code{font-size:12px}
 .audit h3{margin:24px 0 12px;font-size:20px;scroll-margin-top:18px}
 table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
 th,td{padding:12px;border-bottom:var(--line)}
@@ -477,6 +495,37 @@ def _audit(report):
 <h3 id="runner">Test Runner Summary</h3>{summary}</section>"""
 
 
+def _matrix(run):
+    if not run:
+        return ""
+    tones = {"KILLED": "PASS", "SURVIVED": "BLOCK", "TIMEOUT": "WARN"}
+    rows = "".join(
+        f'<tr><td><b class="{tones[m.status]}">{m.status}</b></td>'
+        f'<td><code>{escape(m.id)} · {escape(m.kind)}</code><br>'
+        f'<code class="location">{escape(m.file)}:{m.line}</code></td>'
+        f'<td>{_screen("- " + m.original + chr(10) + "+ " + m.mutated)}</td></tr>'
+        for m in run.mutants
+    )
+    return f"""<section class="panel audit matrix">{_CORNER_PINS}
+<h2>Counterfactual Mutant Kill Matrix</h2><p class="instrument">{_mutation_summary(run)}</p>
+<table><thead><tr><th>Outcome</th><th>Mutation</th><th>Original → mutated</th></tr></thead>
+<tbody>{rows}</tbody></table></section>"""
+
+
+def _recorder(report):
+    if not report.blackbox_seal:
+        return ""
+    rows = "".join(
+        f'<tr><td><code class="tag">{s["index"]} · {escape(s["stage"])}</code></td>'
+        f'<td><code>{escape(s["prev_hash"])}</code></td><td><code>{escape(s["stage_sha256"])}</code></td></tr>'
+        for s in report.blackbox_stages
+    )
+    return f"""<section class="panel audit chain">{_CORNER_PINS}<h2>Flight Recorder Black Box</h2>
+<code class="instrument">seal_sha256 · {escape(report.blackbox_seal)}</code>
+<table><thead><tr><th>Stage</th><th>Previous SHA-256</th><th>Stage SHA-256</th></tr></thead>
+<tbody>{rows}</tbody></table></section>"""
+
+
 def format_html(report: WatchVerifyReport) -> str:
     model = "GPT-6.3 Astra" if report.model == DEFAULT_MODEL else escape(report.model)
     source = escape(report.claims_source or report.mode)
@@ -522,4 +571,4 @@ def format_html(report: WatchVerifyReport) -> str:
 <section><div class="row spread toolbar"><h2>Claim evidence</h2>
 <div class="row filters" role="group" aria-label="Filter claims" hidden>{''.join(buttons)}</div></div>
 {''.join(cards)}<p id="empty" role="status"{' hidden' if total else ''}>{empty}</p></section>
-{_audit(report)}</main>{_FILTERS}</body></html>"""
+{_audit(report)}{_matrix(report.evidence.mutation)}{_recorder(report)}</main>{_FILTERS}</body></html>"""

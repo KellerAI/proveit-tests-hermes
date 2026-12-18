@@ -133,8 +133,21 @@ def verify_claims(claims: list[AstraClaim], bundle: EvidenceBundle, *, model: st
                   video_read_calls: list[dict] | None = None,
                   claims_source: str | None = None) -> WatchVerifyReport:
     results = [ClaimVerdict(c, *_verify(c, bundle)) for c in claims]
+    mutation = bundle.mutation
+    if mutation and mutation.survived:
+        first = next((m for m in mutation.mutants if m.status == "SURVIVED"), None)
+        detail = f"mutation-survived: {mutation.survived} surviving mutant(s)"
+        if first:
+            detail += f", first at {first.file}:{first.line}"
+        for result in results:
+            if result.claim.category in ("all_tests_passed", "zero_failures", "no_tests_weakened",
+                                         "specific_test_passed", "exit_code_zero"):
+                if result.verdict == "VERIFIED":
+                    result.verdict = "MISMATCH"
+                result.reason += " " + detail
     overall = "UNVERIFIED"
-    if (bundle.proveit and bundle.proveit.blocked) or any(r.verdict == "MISMATCH" for r in results):
+    if ((mutation and mutation.survived) or (bundle.proveit and bundle.proveit.blocked)
+            or any(r.verdict == "MISMATCH" for r in results)):
         overall = "MISMATCH"
     elif results and all(r.verdict == "VERIFIED" for r in results):
         overall = "VERIFIED"
