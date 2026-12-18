@@ -6,10 +6,14 @@ from collections.abc import Iterator
 from dataclasses import dataclass, replace
 from difflib import SequenceMatcher
 import os
+import re
 from pathlib import Path
 import subprocess
+from textwrap import dedent, indent
 
 from ..detectors.commands import redact_command
+from ..detectors.paths import is_test_path
+from ..detectors.pytest_config import is_pytest_config_path
 from ..detectors.waivers import apply_waivers, extract_waivers, waiver_line
 from ..findings import Finding, Severity
 from .files import FileAnalyzer
@@ -209,3 +213,76 @@ def _diff_findings(analyzer: FileAnalyzer, path: str, old: str, new: str) -> lis
 
 def inspect_diff(repo: str | Path, base: str, head: str = "HEAD") -> Comparison:
     return Repository(repo).compare(base, head)
+
+
+def inspect_patch(patch: str) -> list[Finding]:
+    """Analyze unified hunks without touching a checkout or applying the patch."""
+    analyzer = FileAnalyzer()
+    findings = []
+    lines = patch.splitlines()
+    i = 0
+    seen = False
+    while i < len(lines):
+        if i + 1 < len(lines) and lines[i].startswith("rename from ") and lines[i + 1].startswith("rename to "):
+            before = lines[i].removeprefix("rename from ")
+            path = lines[i + 1].removeprefix("rename to ")
+            i += 2
+            # Edited renames also have ordinary file headers. Analyze those once.
+            if i < len(lines) and lines[i].startswith("index "):
+                i += 1
+            if i < len(lines) and lines[i].startswith("--- "):
+                continue
+        elif i + 1 < len(lines) and lines[i].startswith("--- ") and lines[i + 1].startswith("+++ "):
+            before = lines[i][4:].split("\t")[0].removeprefix("a/")
+            path = lines[i + 1][4:].split("\t")[0].removeprefix("b/")
+            i += 2
+        else:
+            i += 1
+            continue
+        seen = True
+        if analyzer.is_watched_path(before) and not analyzer.is_watched_path(path):
+            findings.append(Finding("deleted-test-file", "Watched file removed", Severity.CRITICAL, before))
+            continue
+        while i < len(lines) and lines[i].startswith("@@ "):
+            header = re.match(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@", lines[i])
+            if not header:
+                raise ValueError("Invalid unified hunk header")
+            context = lines[i][header.end():].strip()
+            offset = int(header[1]) - 1
+            i += 1
+            old, new = [], []
+            while i < len(lines):
+                line = lines[i]
+                if line.startswith("--- ") and i + 1 < len(lines) and lines[i + 1].startswith("+++ "):
+                    break
+                if line.startswith((" ", "-")):
+                    old.append(line[1:])
+                if line.startswith((" ", "+")):
+                    new.append(line[1:])
+                if not line.startswith((" ", "-", "+", "\\")):
+                    break
+                i += 1
+            left, right = "\n".join(old), "\n".join(new)
+            if path.endswith(".py") and is_test_path(path):
+                # A short hunk may start with setup inside an unseen test.
+                left, right = dedent(left), dedent(right)
+                if not any(re.search(r"(?m)^\s*(?:async\s+)?def\s+test\w*\s*\(", side)
+                           for side in (left, right)):
+                    left, right = ("def test_fragment():\n" + indent(side or "pass", "    ")
+                                   for side in (left, right))
+                    offset -= 1
+            elif is_pytest_config_path(path):
+                section = re.match(r"\[[^\]]+\]", context)
+                default = {"pyproject.toml": "[tool.pytest.ini_options]", "setup.cfg": "[tool:pytest]"}
+                prefix = (section[0] if section else default.get(Path(path).name, "[pytest]")) + "\n"
+                if not re.match(r"\s*(?:[;#].*\n\s*)*\[", left):
+                    left = prefix + left
+                if not re.match(r"\s*(?:[;#].*\n\s*)*\[", right):
+                    right = prefix + right
+                    offset -= 1
+            for finding in _diff_findings(analyzer, path, left, right):
+                line = max(1, finding.line + offset) if finding.line else None
+                findings.append(replace(finding, line=line))
+    if patch.strip() and not seen:
+        raise ValueError("Expected unified diff file headers")
+    return findings

@@ -9,7 +9,8 @@ import re
 
 from .models import WatchVerifyReport
 
-_LOCAL_PATH = re.compile(r"""/(?:workspace|Users|home)/[^\s'"<>]*""")
+_LOCAL_PATH = re.compile(r"""/(?:workspace|Users|home|var/folders)/[^\s'"<>]*""")
+_V040_LOCAL_PATH = re.compile(r"""/(?:workspace|Users|home)/[^\s'"<>]*""")
 STAGES = ("INGEST", "ASTRA_WATCH", "DIFF_AUDIT", "MUTATION_PROVE", "VERDICT_SEAL")
 
 
@@ -28,26 +29,36 @@ def _artifact(path):
     return {"path": portable, "sha256": sha256(data).hexdigest(), "bytes": len(data)}
 
 
-def _portable(obj, *, hash_paths=True):
-    if hash_paths and isinstance(obj, str):
+def redact_paths(obj):
+    """Protect local path references in JSON responses without changing numeric types."""
+    return _portable(obj, path_pattern=_LOCAL_PATH, normalize_numbers=False)
+
+
+def _portable(obj, *, path_pattern, normalize_numbers=True):
+    def visit(item):
+        return _portable(item, path_pattern=path_pattern, normalize_numbers=normalize_numbers)
+
+    if path_pattern and isinstance(obj, str):
         # Keep local path references in runner commands and evidence bound to the seal.
-        return _LOCAL_PATH.sub(lambda match: "[path-sha256:" + _digest(match[0]) + "]", obj)
+        return path_pattern.sub(lambda match: "[path-sha256:" + _digest(match[0]) + "]", obj)
     # Keep numeric formatting stable across JSON.stringify and Python.
-    if isinstance(obj, float):
+    if normalize_numbers and isinstance(obj, float):
         return int(obj) if obj.is_integer() else str(obj)
     if isinstance(obj, list):
-        return [_portable(item, hash_paths=hash_paths) for item in obj]
+        return [visit(item) for item in obj]
     if isinstance(obj, dict):
-        return {_portable(k, hash_paths=hash_paths): _portable(v, hash_paths=hash_paths)
-                for k, v in obj.items()}
+        return {visit(k): visit(v) for k, v in obj.items()}
     return obj
 
 
-def _payloads(report, box, *, hash_paths=True):
+def _payloads(report, box, *, path_pattern):
     def normalize(value):
-        return _portable(value, hash_paths=hash_paths)
+        return _portable(value, path_pattern=path_pattern)
 
-    yield {key: box[key] for key in ("schema_version", "tool", "created_at_utc", "artifacts")}
+    ingest = {key: box[key] for key in ("schema_version", "tool", "created_at_utc", "artifacts")}
+    if "metadata" in box:
+        ingest["metadata"] = box["metadata"]
+    yield ingest
     yield normalize({"model": report.model, "mode": report.mode,
                      "claims_source": report.claims_source or report.mode,
                      "claims": [asdict(c.claim) for c in report.claims],
@@ -63,20 +74,25 @@ def _payloads(report, box, *, hash_paths=True):
 def matches_payloads(report, box):
     """Compare the entire verified chain using one consistent path convention."""
     sealed = [stage["payload"] for stage in box["stages"]]
-    return (list(_payloads(report, box)) == sealed
-            or list(_payloads(report, box, hash_paths=False)) == sealed)  # 0.3.0
+    # 0.4.0 hashed fewer path prefixes and 0.3.0 kept raw paths.
+    return any(list(_payloads(report, box, path_pattern=pattern)) == sealed
+               for pattern in (_LOCAL_PATH, _V040_LOCAL_PATH, None))
 
 
-def build_blackbox(report: WatchVerifyReport, exit_code: int, artifacts=None) -> dict:
+def build_blackbox(report: WatchVerifyReport, exit_code: int, artifacts=None, *, metadata=None) -> dict:
+    inputs = {label: _artifact(path) for label, path in (artifacts or {}).items()}
     box = {
         "schema_version": "1.0", "tool": "proveit-tests.astra",
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
-        "model": _portable(report.model), "verdict": report.verdict, "exit_code": exit_code,
-        "artifacts": _portable({label: _artifact(path) for label, path in (artifacts or {}).items()}),
+        "model": _portable(report.model, path_pattern=_LOCAL_PATH), "verdict": report.verdict, "exit_code": exit_code,
+        "artifacts": _portable(inputs, path_pattern=_LOCAL_PATH),
         "stages": [],
     }
+    if metadata is not None:
+        box["metadata"] = _portable(metadata, path_pattern=_LOCAL_PATH)
     prev = "0" * 64
-    for index, (name, payload) in enumerate(zip(STAGES, _payloads(report, box), strict=True)):
+    payloads = _payloads(report, box, path_pattern=_LOCAL_PATH)
+    for index, (name, payload) in enumerate(zip(STAGES, payloads, strict=True)):
         digest = _digest(canonical_json(payload))
         seal = _digest(f"{name}|{prev}|{digest}")
         box["stages"].append({"index": index, "stage": name, "prev_hash": prev, "payload": payload,
@@ -118,6 +134,8 @@ def verify_blackbox(data: dict) -> dict:
             return broken("Stage hash mismatch", prev, stage.get("stage_sha256"))
         if name == "INGEST" and (data.get("schema_version") != "1.0" or
                                  data.get("tool") != "proveit-tests.astra" or
+                                 ("metadata" in data) != ("metadata" in payload) or
+                                 canonical_json(data.get("metadata")) != canonical_json(payload.get("metadata")) or
                                  any(data.get(k) != payload.get(k) for k in
                                      ("schema_version", "tool", "created_at_utc", "artifacts"))):
             return broken("Ingest metadata mismatch")

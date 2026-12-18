@@ -22,6 +22,10 @@ _EPILOG = """\
 Quickstart (runnable PQC migration demo, no network):
   bash demo/pqc-migration/run-pqc-demo.sh --offline
 
+Local services:
+  proveit-tests astra serve [--open]
+  proveit-tests astra mcp
+
 Saved reports:
   python3 -m proveit_tests.astra verify-blackbox FILE [--json]
   python3 -m proveit_tests.astra pr-comment --verdict-json FILE [--blackbox FILE] [--out FILE]
@@ -93,6 +97,12 @@ def _saved(argv):
 
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "serve":
+        from .serve import main as serve
+        return serve(argv[1:])
+    if argv and argv[0] == "mcp":
+        from ..mcp_server import main as mcp
+        return mcp(argv[1:])
     if argv and argv[0] in ("verify-blackbox", "remediate", "pr-comment"):
         try:
             return _saved(argv)

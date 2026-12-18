@@ -5,7 +5,7 @@ Checks tracked files (git ls-files) for:
 - internal note files: STATUS.md, REMAINING-APPROVALS.md, anything under drafts/ or internal/,
   and *.internal.md
 - internal markers in text: "keep private", "do not post from bots", "do not submit from bots",
-  "/workspace/" paths, "Mac Mini", "shared box"
+  local checkout paths, "Mac Mini", "shared box"
 
 Run: python3 scripts/check_public_hygiene.py   (exit 1 on any hit)
 """
@@ -27,7 +27,7 @@ BLOCKED_SUFFIXES = (".internal.md",)
 MARKERS = [
     re.compile(r"keep\s+private", re.I),
     re.compile(r"do\s+not\s+(post|submit)\s+from\s+bots", re.I),
-    re.compile(r"(?<![\w.])/workspace/"),
+    re.compile(r"(?<![\w.])/(?:workspace|Users|home/box|var/folders)/"),
     re.compile(r"mac\s+mini", re.I),
     re.compile(r"shared\s+box", re.I),
 ]

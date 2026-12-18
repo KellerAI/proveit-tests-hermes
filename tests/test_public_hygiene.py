@@ -16,7 +16,7 @@ def test_flags_internal_files_and_markers(tmp_path, monkeypatch):
     (tmp_path / "drafts").mkdir()
     (tmp_path / "drafts" / "x.md").write_text("draft\n", encoding="utf-8")
     (tmp_path / "STATUS.md").write_text("ok\n", encoding="utf-8")
-    (tmp_path / "notes.md").write_text("Keep private.\nsee /workspace/foo\n", encoding="utf-8")
+    (tmp_path / "notes.md").write_text("Keep private.\nsee /" + "workspace/foo\n", encoding="utf-8")
     (tmp_path / "clean.md").write_text("nothing internal here\n", encoding="utf-8")
     monkeypatch.setattr(hygiene, "ROOT", tmp_path)
     problems = hygiene.check(["drafts/x.md", "STATUS.md", "notes.md", "clean.md"])

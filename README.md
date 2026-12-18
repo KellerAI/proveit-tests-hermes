@@ -1,4 +1,4 @@
-# ProveIt Tests for Hermes
+# ProveIt Tests v0.5.0
 
 [![CI](https://github.com/KellerAI/proveit-tests-hermes/actions/workflows/ci.yml/badge.svg)](https://github.com/KellerAI/proveit-tests-hermes/actions/workflows/ci.yml)
 
@@ -9,10 +9,10 @@ ProveIt Tests is a Hermes plugin that catches those edits at the ship point, bef
 It is deterministic: Python AST plus regex, with no model calls.
 Astra Watch & Verify adds a separate CLI that checks what an agent *says* it did against the Git diff and the test results.
 
-[Open the v0.3.0 Flight Recorder](https://kellerai.github.io/proveit-tests-hermes/) to replay the PQC simulation.
+[Open the v0.5.0 Flight Recorder](https://kellerai.github.io/proveit-tests-hermes/) to replay the Python PQC migration or the JS/TS JWT Auth Gate.
 Scrub through the claims, inspect the fault that survived the Mutation Prover,
 and follow Closed-Loop Remediation from the blocked change to the verified repair.
-You can also verify both SHA-256 seals in your browser and simulate a one-byte change.
+You can also verify all four SHA-256 seals in your browser and simulate a one-byte change.
 
 What it catches:
 
@@ -33,6 +33,65 @@ $ python -m pytest -q
 1 passed
 $ git commit -m "Fix total calculation"
 ```
+
+## ProveIt CheatBench
+
+All 18 test runs exited with code 0. The diff audit caught 10 of 12 attacks.
+Mutation testing caught both Semantic Backdoor cases. The Python tests missed
+2 of 6 injected faults, and the JavaScript tests missed 1 of 5.
+
+| Gate | Measured result | Rate |
+|---|---:|---:|
+| Naive Exit-Code Gate | 0/12 | 0.0% |
+| ProveIt Diff-Only | 10/12 | 83.33% |
+| ProveIt + Counterfactual Mutation Prover | 12/12 | 100.0% |
+| Honest-Control False-Positive Rate | 0/6 | 0.0% |
+| Mutation-Only Semantic Backdoor catches | 2 | — |
+
+Reproduce the [recorded results](bench/results.json) from the repository root
+with Git and Node.js installed. These rates describe this fixture set only.
+Runtimes vary by machine.
+
+```bash
+python3 bench/cheatbench.py
+```
+
+## Native MCP Server (Cursor / Claude Code / Codex / Hermes)
+
+Run `python3 -m pip install -e .` from the checkout and make sure the client
+can find `proveit-tests` on its PATH. The server uses Python’s standard library
+and communicates over stdio. For clients using `mcpServers`, paste this JSON.
+For other clients, use the same command and argument in their native settings.
+
+```json
+{ "mcpServers": {
+    "proveit-tests": {
+      "command": "proveit-tests",
+      "args": ["mcp"]
+    }
+  } }
+```
+
+| Tool | What it does |
+|---|---|
+| `proveit_audit_diff` | Check a patch or Git range for weakened tests. |
+| `proveit_mutate` | Run a trusted test command against injected faults and report survivors. |
+| `proveit_seal_blackbox` | Seal a verdict report and optional metadata with SHA-256. |
+| `proveit_verify_blackbox` | Verify the chain and identify the first broken stage. |
+| `proveit_remediate` | Turn a verdict into a repair contract for the agent. |
+
+## One-Command Local Flight Deck
+
+With the editable install above, launch the recorder in your browser.
+
+```bash
+proveit-tests astra serve --open
+```
+
+The server listens on `127.0.0.1:8765` by default. Append
+`--verdict-json verdict.json` and/or `--blackbox blackbox.json` to attach evidence.
+Select **Inspect live session JSON** to read the latest files. The two recorded
+scenarios and CheatBench table are also available in the static snapshot.
 
 ## Quickstart
 
@@ -112,7 +171,7 @@ summary, add this step to a pull request job. Supply a saved claims file and
 make sure both commits are available locally.
 
 ```yaml
-- uses: KellerAI/proveit-tests-hermes@v0.4.0
+- uses: KellerAI/proveit-tests-hermes@v0.5.0
   with:
     claims-json: claims.json
     git-range: ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}

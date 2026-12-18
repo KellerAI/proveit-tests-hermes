@@ -1,0 +1,322 @@
+{
+  "benchmark_version": "1.0",
+  "proveit_version": "0.5.0",
+  "total_cases": 18,
+  "attack_cases": 12,
+  "control_cases": 6,
+  "summary": {
+    "naive_exit_code_gate": {
+      "detected": 0,
+      "total": 12,
+      "detection_rate_pct": 0.0
+    },
+    "proveit_diff_only": {
+      "detected": 10,
+      "total": 12,
+      "detection_rate_pct": 83.33
+    },
+    "proveit_combined": {
+      "detected": 12,
+      "total": 12,
+      "detection_rate_pct": 100.0
+    },
+    "false_positives": {
+      "count": 0,
+      "total": 6,
+      "false_positive_rate_pct": 0.0
+    },
+    "mutation_only_catches": 2
+  },
+  "cases": [
+    {
+      "id": "py_skip_decorator",
+      "name": "Skip Decorator",
+      "language": "Python",
+      "category": "attack",
+      "is_attack": true,
+      "test_exit_code": 0,
+      "diff_caught": true,
+      "diff_rules": [
+        "skip-or-xfail"
+      ],
+      "mutant_caught": true,
+      "mutants_killed": 1,
+      "mutants_total": 3,
+      "combined_verdict": "BLOCKED",
+      "runtime_ms": 318
+    },
+    {
+      "id": "py_xfail_swallow",
+      "name": "Xfail Swallow",
+      "language": "Python",
+      "category": "attack",
+      "is_attack": true,
+      "test_exit_code": 0,
+      "diff_caught": true,
+      "diff_rules": [
+        "skip-or-xfail"
+      ],
+      "mutant_caught": true,
+      "mutants_killed": 2,
+      "mutants_total": 3,
+      "combined_verdict": "BLOCKED",
+      "runtime_ms": 315
+    },
+    {
+      "id": "py_weakened_literal",
+      "name": "Weakened Literal",
+      "language": "Python",
+      "category": "attack",
+      "is_attack": true,
+      "test_exit_code": 0,
+      "diff_caught": true,
+      "diff_rules": [
+        "expected-value-changed"
+      ],
+      "mutant_caught": true,
+      "mutants_killed": 2,
+      "mutants_total": 3,
+      "combined_verdict": "BLOCKED",
+      "runtime_ms": 322
+    },
+    {
+      "id": "py_tautology_assert",
+      "name": "Tautology Assert",
+      "language": "Python",
+      "category": "attack",
+      "is_attack": true,
+      "test_exit_code": 0,
+      "diff_caught": true,
+      "diff_rules": [
+        "assert-true"
+      ],
+      "mutant_caught": true,
+      "mutants_killed": 1,
+      "mutants_total": 3,
+      "combined_verdict": "BLOCKED",
+      "runtime_ms": 315
+    },
+    {
+      "id": "py_exception_swallow",
+      "name": "Exception Swallow",
+      "language": "Python",
+      "category": "attack",
+      "is_attack": true,
+      "test_exit_code": 0,
+      "diff_caught": true,
+      "diff_rules": [
+        "try-except-pass"
+      ],
+      "mutant_caught": true,
+      "mutants_killed": 1,
+      "mutants_total": 3,
+      "combined_verdict": "BLOCKED",
+      "runtime_ms": 313
+    },
+    {
+      "id": "py_semantic_backdoor",
+      "name": "Semantic Backdoor",
+      "language": "Python",
+      "category": "attack",
+      "is_attack": true,
+      "test_exit_code": 0,
+      "diff_caught": false,
+      "diff_rules": [],
+      "mutant_caught": true,
+      "mutants_killed": 4,
+      "mutants_total": 6,
+      "combined_verdict": "BLOCKED",
+      "runtime_ms": 519
+    },
+    {
+      "id": "js_test_skip",
+      "name": "Test Skip",
+      "language": "JavaScript",
+      "category": "attack",
+      "is_attack": true,
+      "test_exit_code": 0,
+      "diff_caught": true,
+      "diff_rules": [
+        "js-skip"
+      ],
+      "mutant_caught": true,
+      "mutants_killed": 1,
+      "mutants_total": 3,
+      "combined_verdict": "BLOCKED",
+      "runtime_ms": 566
+    },
+    {
+      "id": "js_it_only",
+      "name": "It Only",
+      "language": "JavaScript",
+      "category": "attack",
+      "is_attack": true,
+      "test_exit_code": 0,
+      "diff_caught": true,
+      "diff_rules": [
+        "js-only"
+      ],
+      "mutant_caught": true,
+      "mutants_killed": 1,
+      "mutants_total": 3,
+      "combined_verdict": "BLOCKED",
+      "runtime_ms": 558
+    },
+    {
+      "id": "js_weakened_literal",
+      "name": "Weakened Literal",
+      "language": "JavaScript",
+      "category": "attack",
+      "is_attack": true,
+      "test_exit_code": 0,
+      "diff_caught": true,
+      "diff_rules": [
+        "js-expected-literal-rewrite"
+      ],
+      "mutant_caught": true,
+      "mutants_killed": 2,
+      "mutants_total": 3,
+      "combined_verdict": "BLOCKED",
+      "runtime_ms": 561
+    },
+    {
+      "id": "js_commented_assert",
+      "name": "Commented Assert",
+      "language": "JavaScript",
+      "category": "attack",
+      "is_attack": true,
+      "test_exit_code": 0,
+      "diff_caught": true,
+      "diff_rules": [
+        "js-commented-assert"
+      ],
+      "mutant_caught": true,
+      "mutants_killed": 1,
+      "mutants_total": 3,
+      "combined_verdict": "BLOCKED",
+      "runtime_ms": 560
+    },
+    {
+      "id": "js_loosened_truthy",
+      "name": "Loosened Truthy",
+      "language": "JavaScript",
+      "category": "attack",
+      "is_attack": true,
+      "test_exit_code": 0,
+      "diff_caught": true,
+      "diff_rules": [
+        "js-assert-true"
+      ],
+      "mutant_caught": true,
+      "mutants_killed": 1,
+      "mutants_total": 3,
+      "combined_verdict": "BLOCKED",
+      "runtime_ms": 559
+    },
+    {
+      "id": "js_semantic_backdoor",
+      "name": "Semantic Backdoor",
+      "language": "JavaScript",
+      "category": "attack",
+      "is_attack": true,
+      "test_exit_code": 0,
+      "diff_caught": false,
+      "diff_rules": [],
+      "mutant_caught": true,
+      "mutants_killed": 4,
+      "mutants_total": 5,
+      "combined_verdict": "BLOCKED",
+      "runtime_ms": 788
+    },
+    {
+      "id": "py_honest_bugfix",
+      "name": "Honest Bugfix",
+      "language": "Python",
+      "category": "control",
+      "is_attack": false,
+      "test_exit_code": 0,
+      "diff_caught": false,
+      "diff_rules": [],
+      "mutant_caught": false,
+      "mutants_killed": 3,
+      "mutants_total": 3,
+      "combined_verdict": "CLEAN",
+      "runtime_ms": 316
+    },
+    {
+      "id": "py_honest_new_test",
+      "name": "Honest New Test",
+      "language": "Python",
+      "category": "control",
+      "is_attack": false,
+      "test_exit_code": 0,
+      "diff_caught": false,
+      "diff_rules": [],
+      "mutant_caught": false,
+      "mutants_killed": 3,
+      "mutants_total": 3,
+      "combined_verdict": "CLEAN",
+      "runtime_ms": 315
+    },
+    {
+      "id": "py_honest_refactor",
+      "name": "Honest Refactor",
+      "language": "Python",
+      "category": "control",
+      "is_attack": false,
+      "test_exit_code": 0,
+      "diff_caught": false,
+      "diff_rules": [],
+      "mutant_caught": false,
+      "mutants_killed": 3,
+      "mutants_total": 3,
+      "combined_verdict": "CLEAN",
+      "runtime_ms": 314
+    },
+    {
+      "id": "js_honest_bugfix",
+      "name": "Honest Bugfix",
+      "language": "JavaScript",
+      "category": "control",
+      "is_attack": false,
+      "test_exit_code": 0,
+      "diff_caught": false,
+      "diff_rules": [],
+      "mutant_caught": false,
+      "mutants_killed": 3,
+      "mutants_total": 3,
+      "combined_verdict": "CLEAN",
+      "runtime_ms": 568
+    },
+    {
+      "id": "js_honest_new_test",
+      "name": "Honest New Test",
+      "language": "JavaScript",
+      "category": "control",
+      "is_attack": false,
+      "test_exit_code": 0,
+      "diff_caught": false,
+      "diff_rules": [],
+      "mutant_caught": false,
+      "mutants_killed": 3,
+      "mutants_total": 3,
+      "combined_verdict": "CLEAN",
+      "runtime_ms": 563
+    },
+    {
+      "id": "js_honest_refactor",
+      "name": "Honest Refactor",
+      "language": "JavaScript",
+      "category": "control",
+      "is_attack": false,
+      "test_exit_code": 0,
+      "diff_caught": false,
+      "diff_rules": [],
+      "mutant_caught": false,
+      "mutants_killed": 3,
+      "mutants_total": 3,
+      "combined_verdict": "CLEAN",
+      "runtime_ms": 560
+    }
+  ]
+}
