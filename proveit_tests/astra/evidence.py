@@ -34,9 +34,7 @@ def load_proveit_json(path) -> ProveItEvidence:
 
 
 def load_git_range(git_range: str, repo=".") -> ProveItEvidence:
-    base, sep, head = git_range.partition("..")
-    if not (base and sep and head) or head.startswith(".") or ".." in head:
-        raise ValueError("Expected a Git range BASE..HEAD")
+    base, head = gitdiff.parse_git_range(git_range)
     comparison = gitdiff.inspect_diff(repo, base, head)
     findings = [_finding(f) for f in comparison.findings if not f.waived]
     blocked = any(f["tier"] == "block" for f in findings)

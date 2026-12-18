@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.6.0]
+
+- Added `proveit-tests init` to detect Python and JS/TS projects, write
+  `.proveit.toml` and optionally generate a pull request audit workflow.
+  JS/TS commands use the package manager selected by the lockfile.
+  Pull requests and pushed refs are audited from their merge bases.
+- Added a worktree-aware Git pre-push guard with install, status and uninstall commands.
+- Added `astra ledger` to append verified Black Box seals, check the hash chain
+  and summarize verdicts. Writers use a sidecar lock on Windows and POSIX.
+- Ledger verification accepts CRLF line endings. The pre-push guard falls back
+  to `python` when neither `proveit-tests` nor a working `python3` is available.
+- Added deterministic SVG proof badges with a visible warning for broken seals.
+- Added a browser diff sandbox with seven heuristic checks and a hash-linked
+  audit ledger for both Flight Recorder scenarios. Delete and restore the
+  first round in memory to see how verification detects a missing link.
+  Expectation rewrites alone produce a warning in the sandbox.
+- Added `ci --range BASE..HEAD` as shorthand for `ci --base BASE --head HEAD`.
+
 ## [0.5.0]
 
 - **Native Pure-Stdlib MCP Server** — `proveit-tests mcp` exposes 5 tools over

@@ -8,7 +8,7 @@ import json
 import sys
 
 from . import __version__
-from .engine.gitdiff import InspectionError, inspect_diff
+from .engine.gitdiff import InspectionError, inspect_diff, parse_git_range
 from .findings import Finding
 
 _SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
@@ -114,15 +114,21 @@ def _sarif_document(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base", required=True)
-    parser.add_argument("--head", default="HEAD")
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--base")
+    source.add_argument("--range", type=parse_git_range, metavar="BASE..HEAD")
+    parser.add_argument("--head")
     parser.add_argument("--repo", default=".")
     parser.add_argument("--format", choices=("text", "json", "github", "sarif"), default="text")
     parser.add_argument("--mode", choices=("block", "warn"), default="block")
     args = parser.parse_args(argv)
 
+    if args.range and args.head is not None:
+        parser.error("--head cannot be combined with --range")
+    base, head = args.range or (args.base, "HEAD" if args.head is None else args.head)
+
     try:
-        comparison = inspect_diff(args.repo, args.base, args.head)
+        comparison = inspect_diff(args.repo, base, head)
     except (InspectionError, OSError, ValueError) as error:
         cause = str(error) if isinstance(error, InspectionError) else "Invalid repository or range"
         message = f"ProveIt could not inspect the Git range. {cause}."

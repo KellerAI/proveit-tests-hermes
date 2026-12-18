@@ -47,7 +47,7 @@ def test_sarif_locations_levels_and_properties():
     run, = doc["runs"]
     driver = run["tool"]["driver"]
     assert driver["name"] == "ProveIt Tests — Astra Watch & Verify"
-    assert driver["version"] == "0.5.0"  # proveit: intended SARIF reports the new package release
+    assert driver["version"] == "0.6.0"  # proveit: intended SARIF reports the new package release
     assert run["invocations"] == [{"executionSuccessful": True}]
     assert run["properties"] == dict(verdict="MISMATCH", model="demo", mode="offline",
                                      blackbox_seal=None, mutation_kill_rate=0.0)
@@ -271,7 +271,7 @@ def test_flight_recorder_public_content():
         assert prefix not in html
     workflow = re.search(r'<pre[^>]*id="workflow">(.*?)</pre>', html, re.S)
     assert workflow and len(workflow[1].splitlines()) == 8
-    assert "KellerAI/proveit-tests-hermes@v0.5.0" in workflow[1]
+    assert "KellerAI/proveit-tests-hermes@v0.6.0" in workflow[1]  # proveit: intended release version bump
 
 
 @pytest.mark.parametrize("payload, target", [
