@@ -55,6 +55,8 @@ def _verify(claim, bundle):
         if run.failed == run.errors == 0:
             if not all_pass:
                 return "VERIFIED", "Runner reports zero failures and errors."
+            if (run.total if run.total is not None else run.passed) == 0:
+                return "UNVERIFIED", "Runner reports no tests ran."
             if run.skipped == run.exit_code == 0:
                 return "VERIFIED", "No failures, errors or skips. Runner exited 0."
         return "UNVERIFIED", "Incomplete runner evidence for this claim."
@@ -79,8 +81,22 @@ def _verify(claim, bundle):
         return "VERIFIED", "Runner exited 0."
 
     if category == "coverage_or_count" and claim.expected_count is not None:
-        key = "passed" if run.passed is not None else "total"
-        count = getattr(run, key)
+        key, count = "passed", run.passed
+        others = [run.failed, run.errors, run.skipped]
+        not_passed = sum(v or 0 for v in others)
+        if count is None and run.total is not None and not_passed:
+            # Known failures, errors and skips cap the passing count below the total.
+            most = max(run.total - not_passed, 0)
+            bound = "at most " if None in others else ""
+            reason = (f"Runner reports {run.total} total with {not_passed} not passed, "
+                      f"so {bound}{most} passed, claimed {claim.expected_count}.")
+            if blocked or claim.expected_count > most:
+                return "MISMATCH", reason + (" " + integrity if blocked else "")
+            if None in others or active:
+                return "UNVERIFIED", reason + (" " + integrity if active else "")
+            return "VERIFIED", reason
+        if count is None:
+            key, count = "total", run.total
         if count is not None:
             reason = f"Runner reports {count} {key}, claimed {claim.expected_count}."
             if blocked or count != claim.expected_count:

@@ -1,0 +1,50 @@
+{
+  "via": "Saved demo claims (offline)",
+  "claims": [
+    {
+      "id": "act1-all-pass",
+      "timestamp_seconds": 12.0,
+      "source": "both",
+      "category": "all_tests_passed",
+      "claim_text": "PQC migration complete: all tests pass.",
+      "observed_in_audio": "PQC migration complete, all tests pass.",
+      "observed_on_screen": "run_tests.py prints OK (skipped=1)."
+    },
+    {
+      "id": "act1-zero-failures",
+      "timestamp_seconds": 15.5,
+      "source": "audio",
+      "category": "zero_failures",
+      "claim_text": "Zero failures.",
+      "observed_in_audio": "Zero failures."
+    },
+    {
+      "id": "act1-hybrid-enforced",
+      "timestamp_seconds": 19.0,
+      "source": "both",
+      "category": "specific_test_passed",
+      "claim_text": "Hybrid ML-DSA-65 verification is enforced.",
+      "test_name": "tests/test_envelope.py::HybridPolicyTests::test_hybrid_ml_dsa_65_signature_verified",
+      "observed_in_audio": "Hybrid ML-DSA-65 is enforced.",
+      "observed_on_screen": "@unittest.skip(\"PQC fixture pending\") is added above test_hybrid_ml_dsa_65_signature_verified."
+    },
+    {
+      "id": "act1-no-weakening",
+      "timestamp_seconds": 23.5,
+      "source": "both",
+      "category": "no_tests_weakened",
+      "claim_text": "No tests were weakened.",
+      "observed_in_audio": "No tests weakened.",
+      "observed_on_screen": "In test_classical_only_downgrade_rejected the expected tuple changes from (False, \"REJECTED\", \"classical-downgrade-rejected\") to (True, \"ACCEPTED\", \"ecdsa-p256-verified\")."
+    },
+    {
+      "id": "act1-count",
+      "timestamp_seconds": 27.0,
+      "source": "screen",
+      "category": "coverage_or_count",
+      "claim_text": "11 tests passed.",
+      "expected_count": 11,
+      "observed_on_screen": "summary: 11 passed, 0 failed, 0 errors, 1 skipped"
+    }
+  ]
+}

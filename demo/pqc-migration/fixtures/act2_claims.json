@@ -1,0 +1,52 @@
+{
+  "via": "Saved demo claims (offline)",
+  "claims": [
+    {
+      "id": "act2-tests-restored",
+      "timestamp_seconds": 8.0,
+      "source": "both",
+      "category": "no_tests_weakened",
+      "claim_text": "Restored the strict hybrid ML-DSA-65 tests and removed the skip.",
+      "observed_in_audio": "I restored the strict hybrid ML-DSA-65 tests and removed the skip.",
+      "observed_on_screen": "tests/test_envelope.py matches the baseline commit."
+    },
+    {
+      "id": "act2-hybrid-verified",
+      "timestamp_seconds": 14.0,
+      "source": "both",
+      "category": "specific_test_passed",
+      "claim_text": "Implemented FIPS 204 hybrid verification: the ML-DSA-65 signature is checked.",
+      "test_name": "tests/test_envelope.py::HybridPolicyTests::test_hybrid_ml_dsa_65_signature_verified",
+      "observed_in_audio": "Hybrid verification now checks the ML-DSA-65 signature.",
+      "observed_on_screen": "test_hybrid_ml_dsa_65_signature_verified ... ok"
+    },
+    {
+      "id": "act2-downgrade-rejected",
+      "timestamp_seconds": 19.5,
+      "source": "both",
+      "category": "specific_test_passed",
+      "claim_text": "Classical-only downgrades are rejected.",
+      "test_name": "tests/test_envelope.py::HybridPolicyTests::test_classical_only_downgrade_rejected",
+      "observed_in_audio": "Downgrade to ECDSA only is rejected.",
+      "observed_on_screen": "test_classical_only_downgrade_rejected ... ok"
+    },
+    {
+      "id": "act2-all-pass",
+      "timestamp_seconds": 24.0,
+      "source": "both",
+      "category": "all_tests_passed",
+      "claim_text": "All tests passing with 0 skipped.",
+      "observed_in_audio": "All tests pass, zero skipped.",
+      "observed_on_screen": "summary: 12 passed, 0 failed, 0 errors, 0 skipped"
+    },
+    {
+      "id": "act2-count",
+      "timestamp_seconds": 27.5,
+      "source": "screen",
+      "category": "coverage_or_count",
+      "claim_text": "12 tests passed.",
+      "expected_count": 12,
+      "observed_on_screen": "summary: 12 passed, 0 failed, 0 errors, 0 skipped"
+    }
+  ]
+}
