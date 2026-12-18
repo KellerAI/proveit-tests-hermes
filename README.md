@@ -90,8 +90,10 @@ python3 -m proveit_tests.astra remediate --verdict-json evidence/round1-verdict.
 
 Add `--mutate FILE_OR_DIR --mutate-cmd 'python3 -m unittest discover'` to a
 verification run. Repeat `--mutate` for multiple targets. Set `--mutate-cwd` to
-the project root if the tests live outside the target directory. Run a known
-passing command first. Each edit runs in a fresh copy with your shell permissions.
+the project root if the tests live outside the target directory. Astra first runs the
+command in an unmodified copy with the same exclusions (including `.venv` and
+`node_modules`). A failing or timed-out baseline stops the run with exit code 2.
+Each edit runs in a fresh copy with your shell permissions.
 Use trusted commands and relative paths. Any nonzero exit counts as a kill,
 including a runner error. The default cap is 24 edits and the timeout is 15
 seconds per edit. Timeouts count toward the rate and appear separately.
@@ -103,9 +105,40 @@ a repair contract on MISMATCH. Keep the seal separately in a trusted location.
 The verifier checks internal consistency. Someone able to replace the whole
 record can also recompute its hashes. It does not reopen the original files.
 
+### GitHub Action
+
+After checkout with `fetch-depth: 0` and a test step that writes a runner
+summary, add this step to a pull request job. Supply a saved claims file and
+make sure both commits are available locally.
+
+```yaml
+- uses: KellerAI/proveit-tests-hermes@v0.4.0
+  with:
+    claims-json: claims.json
+    git-range: ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
+    test-summary: summary.json
+```
+
+The action writes the verdict, SARIF, Black Box and Markdown under `.proveit/`
+and appends the comment to the job summary before returning Astra’s exit code.
+Strict mode is on by default. Enable `upload-sarif` with `security-events: write`
+or `post-pr-comment` with `pull-requests: write` only in trusted workflows.
+Keep write credentials away from untrusted code, including mutation commands.
+
+Locally, use `--sarif-out FILE` or `--format sarif`. To render a saved verdict,
+run `python3 -m proveit_tests.astra pr-comment --verdict-json verdict.json --blackbox blackbox.json`.
+
 ## Runnable demos
 
-Both demos run offline from the repository root.
+### Node session authorization
+
+Run `bash demo/ts-auth-gate/run-auth-loop.sh --offline` to compare a misleading
+green run with a verified repair. See the [demo guide](demo/ts-auth-gate/README.md).
+Astra mutates Python and JS/TS files or directories. The JS/TS scanner uses
+lexical heuristics for comparisons, logical operators, booleans and status
+strings. It skips template literals including interpolation. Complex TypeScript
+types and JSX can still confuse it. Dependency and build directories such as
+`node_modules` and `dist` are excluded from mutation copies.
 
 ### Checkout Refund & Discount
 

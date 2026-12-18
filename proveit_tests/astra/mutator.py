@@ -2,6 +2,7 @@
 
 import ast
 from dataclasses import dataclass
+from heapq import nsmallest
 import math
 import os
 from pathlib import Path
@@ -13,6 +14,7 @@ import time
 from typing import Literal
 
 from ..detectors.paths import is_test_path
+from .mutator_js import JS_TS_SUFFIXES, js_candidates, materialize_js
 
 
 @dataclass
@@ -41,7 +43,8 @@ class MutationReport:
     mutants: list[MutantResult]
 
 
-_IGNORE = {".git", "__pycache__", ".pytest_cache", ".venv"}
+_IGNORE = {".git", "__pycache__", ".pytest_cache", ".venv", "node_modules", "dist", "build", ".next"}
+_SUFFIXES = JS_TS_SUFFIXES | {".py"}
 _PRIORITY = ("call_bypass", "status_flip", "guard_bypass", "compare_invert", "bool_flip", "logic_flip")
 _STATUS = {"ACCEPTED": "REJECTED", "PASS": "FAIL", "ALLOW": "DENY"}
 _STATUS.update({v: k for k, v in _STATUS.items()})
@@ -96,7 +99,7 @@ def _edits(node):
         yield "logic_flip", node, "(" + ast.unparse(ast.BoolOp(op, node.values)) + ")"
 
 
-def _candidates(path):
+def _python_candidates(path):
     source = path.read_bytes()
     tree = ast.parse(source, filename=str(path))
     lines = source.splitlines(keepends=True)
@@ -115,17 +118,20 @@ def _candidates(path):
                 yield kind, node.lineno, original, mutated, start, end, modified
 
 
-def _execute(root, file, start, end, modified, cmd, timeout):
+def _execute(root, cmd, timeout, file=None, edit=None):
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         copy = Path(tmp) / "project"
         if copy.is_relative_to(root):
             raise ValueError("Mutation temporary directory must be outside the project")
         shutil.copytree(root, copy, symlinks=True, ignore=shutil.ignore_patterns(*_IGNORE))
-        target = copy / file
-        source = target.read_bytes()
-        changed = source[:start] + modified + source[end:]
-        compile(changed, file, "exec")
-        target.write_bytes(changed)
+        if edit is not None:
+            start, end, modified = edit
+            target = copy / file
+            source = target.read_bytes()
+            changed = source[:start] + modified + source[end:]
+            if target.suffix == ".py":
+                compile(changed, file, "exec")
+            target.write_bytes(changed)
         before = time.monotonic()
         proc = subprocess.Popen(cmd, shell=True, cwd=copy, start_new_session=os.name == "posix",
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -152,16 +158,56 @@ def resolve_mutation_targets(target_paths, cwd=None):
     if isinstance(target_paths, (str, Path)):
         target_paths = [target_paths]
     base = Path(cwd) if cwd is not None else Path.cwd()
-    return [(base / item).resolve() for item in target_paths]
+    paths = [(base / item).resolve() for item in target_paths]
+    for path in paths:
+        if not path.is_dir() and (not path.is_file() or path.suffix not in _SUFFIXES):
+            raise ValueError(f"Expected Python or JS/TS file or directory: {path}")
+    return paths
+
+
+def _sources(path):
+    if path.is_file():
+        yield path
+        return
+    for parent, dirs, names in os.walk(path):
+        dirs[:] = [d for d in dirs if d not in _IGNORE and d not in {"test", "tests", "__tests__"}]
+        for name in names:
+            file = Path(parent) / name
+            if file.suffix in _SUFFIXES and ".test." not in name and ".spec." not in name:
+                yield file
 
 
 def mutation_root(paths, cwd=None):
-    """Return the project root for resolved targets and reported mutant files."""
+    """Return the project root to copy for isolated execution."""
     roots = [p if p.is_dir() else p.parent for p in paths]
     root = Path(cwd).resolve() if cwd else Path(os.path.commonpath(roots))
     if root == root.parent:
         raise ValueError("Specify a project root below the filesystem root")
     return root
+
+
+def reporting_root(root, cwd):
+    """Keep checkout prefixes without widening the directory copied for tests."""
+    checkout = Path.cwd()
+    return checkout if cwd is None and root.is_relative_to(checkout) else root
+
+
+def _ranked_edits(root, files):
+    for file in sorted(files):
+        path = root / file
+        if path.suffix in JS_TS_SUFFIXES:
+            for candidate in js_candidates(path.read_bytes().decode(), file):
+                line, _, _, _, kind = candidate
+                yield (_PRIORITY.index(kind), file, line), candidate
+        else:
+            seen = set()
+            for candidate in _python_candidates(path):
+                kind, line, original, mutated, *_ = candidate
+                if (line, mutated) in seen:
+                    continue
+                seen.add((line, mutated))
+                digest_check = kind == "call_bypass" and "hmac.compare_digest" in original
+                yield (-1 if digest_check else _PRIORITY.index(kind), file, line), candidate
 
 
 def run_mutations(target_paths, test_cmd: str, *, cwd=None, max_mutants: int = 24,
@@ -175,36 +221,34 @@ def run_mutations(target_paths, test_cmd: str, *, cwd=None, max_mutants: int = 2
     files = set()
     for path in paths:
         path.relative_to(root)
-        if not path.is_dir() and (not path.is_file() or path.suffix != ".py"):
-            raise ValueError(f"Expected Python file or directory: {path}")
-        directory = path.is_dir()
-        for file in path.rglob("*.py") if directory else [path]:
+        for file in _sources(path):
             rel = file.relative_to(root)
-            if directory and is_test_path(rel.as_posix()):
+            if path.is_dir() and (is_test_path(rel.as_posix()) or path.name in {"test", "tests", "__tests__"}):
                 continue
             if (not set(rel.parts).intersection(_IGNORE | {"tests"}) and root.name != "tests"
                     and not file.is_symlink() and file.is_file()):
                 files.add(rel.as_posix())
 
-    edits = {}
-    for file in sorted(files):
-        for kind, line, original, mutated, *edit in _candidates(root / file):
-            edits.setdefault((file, line, mutated), (kind, original, edit))
+    _, code, _ = _execute(root, test_cmd, timeout_seconds)
+    if code != 0:
+        reason = "timed out" if code is None else f"exit code {code}"
+        raise ValueError(f"Baseline test command failed in the isolated copy ({reason}). "
+                         "Check for missing dependencies in excluded directories such as .venv or node_modules.")
 
-    def priority(key):
-        kind = edits[key][0]
-        digest_check = kind == "call_bypass" and "hmac.compare_digest" in edits[key][1]
-        return (-1 if digest_check else _PRIORITY.index(kind)), key[0], key[1]
-
+    base = reporting_root(root, cwd)
+    selected = nsmallest(max_mutants, _ranked_edits(root, files), key=lambda item: item[0])
     mutants = []
-    for key in sorted(edits, key=priority)[:max_mutants]:
-        file, line, mutated = key
-        kind, original, edit = edits[key]
-        result = _execute(root, file, *edit, test_cmd, timeout_seconds)
-        mutants.append(MutantResult(f"M{len(mutants) + 1:03}", file, line, kind, original, mutated, *result))
+    for (_, file, line), candidate in selected:
+        path = root / file
+        if path.suffix in JS_TS_SUFFIXES:
+            candidate = materialize_js(path.read_bytes().decode(), candidate)
+        kind, _, original, mutated, *edit = candidate
+        result = _execute(root, test_cmd, timeout_seconds, file, edit)
+        location = path.relative_to(base).as_posix()
+        mutants.append(MutantResult(f"M{len(mutants) + 1:03}", location, line, kind, original, mutated, *result))
     total = len(mutants)
     killed = sum(m.status == "KILLED" for m in mutants)
     timed_out = sum(m.status == "TIMEOUT" for m in mutants)
     rate = round(100.0 * (killed + timed_out) / total, 1) if total else 100.0
-    return MutationReport([str(p.relative_to(root)) for p in paths], test_cmd, total, killed,
+    return MutationReport([p.relative_to(base).as_posix() for p in paths], test_cmd, total, killed,
                           total - killed - timed_out, timed_out, rate, mutants)

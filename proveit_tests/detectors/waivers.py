@@ -42,5 +42,7 @@ def apply_waivers(findings: Iterable[Finding], source: str, window: int = 6) -> 
 
 def waiver_line(finding: Finding, waivers: dict[int, str], window: int = 6) -> int | None:
     line = finding.line
+    if finding.kind == "js-expected-literal-rewrite":
+        return line if line in waivers else None
     candidates = [1] if line is None else [line, line - 1, *range(line + 1, line + 1 + window)]
     return next((candidate for candidate in candidates if candidate in waivers), None)

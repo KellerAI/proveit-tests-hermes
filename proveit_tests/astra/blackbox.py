@@ -5,9 +5,11 @@ from datetime import datetime, timezone
 from hashlib import sha256
 import json
 from pathlib import Path
+import re
 
 from .models import WatchVerifyReport
 
+_LOCAL_PATH = re.compile(r"""/(?:workspace|Users|home)/[^\s'"<>]*""")
 STAGES = ("INGEST", "ASTRA_WATCH", "DIFF_AUDIT", "MUTATION_PROVE", "VERDICT_SEAL")
 
 
@@ -26,37 +28,51 @@ def _artifact(path):
     return {"path": portable, "sha256": sha256(data).hexdigest(), "bytes": len(data)}
 
 
-def _portable(obj):
-    # JSON.stringify renders 100.0 as 100. Store decimals as text to avoid
-    # differences in exponent formatting and rounding across JS and Python.
+def _portable(obj, *, hash_paths=True):
+    if hash_paths and isinstance(obj, str):
+        # Keep local path references in runner commands and evidence bound to the seal.
+        return _LOCAL_PATH.sub(lambda match: "[path-sha256:" + _digest(match[0]) + "]", obj)
+    # Keep numeric formatting stable across JSON.stringify and Python.
     if isinstance(obj, float):
         return int(obj) if obj.is_integer() else str(obj)
     if isinstance(obj, list):
-        return [_portable(item) for item in obj]
+        return [_portable(item, hash_paths=hash_paths) for item in obj]
     if isinstance(obj, dict):
-        return {k: _portable(v) for k, v in obj.items()}
+        return {_portable(k, hash_paths=hash_paths): _portable(v, hash_paths=hash_paths)
+                for k, v in obj.items()}
     return obj
 
 
-def _payloads(report, box):
+def _payloads(report, box, *, hash_paths=True):
+    def normalize(value):
+        return _portable(value, hash_paths=hash_paths)
+
     yield {key: box[key] for key in ("schema_version", "tool", "created_at_utc", "artifacts")}
-    yield _portable({"model": report.model, "mode": report.mode,
+    yield normalize({"model": report.model, "mode": report.mode,
                      "claims_source": report.claims_source or report.mode,
                      "claims": [asdict(c.claim) for c in report.claims],
                      "video_read_calls": report.video_read_calls})
-    evidence = _portable(asdict(report.evidence))
+    evidence = normalize(asdict(report.evidence))
     yield {"proveit": evidence["proveit"], "tests": evidence["tests"]}
     yield {"mutation": evidence["mutation"]}
-    yield {"verdict": report.verdict, "exit_code": box["exit_code"],
-           "results": [{"id": c.claim.id, "verdict": c.verdict, "reason": c.reason} for c in report.claims]}
+    yield normalize({"verdict": report.verdict, "exit_code": box["exit_code"],
+                     "results": [{"id": c.claim.id, "verdict": c.verdict, "reason": c.reason}
+                                 for c in report.claims]})
+
+
+def matches_payloads(report, box):
+    """Compare the entire verified chain using one consistent path convention."""
+    sealed = [stage["payload"] for stage in box["stages"]]
+    return (list(_payloads(report, box)) == sealed
+            or list(_payloads(report, box, hash_paths=False)) == sealed)  # 0.3.0
 
 
 def build_blackbox(report: WatchVerifyReport, exit_code: int, artifacts=None) -> dict:
     box = {
         "schema_version": "1.0", "tool": "proveit-tests.astra",
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
-        "model": report.model, "verdict": report.verdict, "exit_code": exit_code,
-        "artifacts": {label: _artifact(path) for label, path in (artifacts or {}).items()},
+        "model": _portable(report.model), "verdict": report.verdict, "exit_code": exit_code,
+        "artifacts": _portable({label: _artifact(path) for label, path in (artifacts or {}).items()}),
         "stages": [],
     }
     prev = "0" * 64

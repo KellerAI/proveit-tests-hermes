@@ -12,7 +12,9 @@ from .blackbox import build_blackbox, verify_blackbox
 from .client import DEFAULT_MODEL, AstraClient, extract_video_read_calls, parse_saved_claims
 from .loop import build_remediation_contract, load_report
 from .models import EvidenceBundle
-from .mutator import mutation_root, resolve_mutation_targets, run_mutations
+from .mutator import mutation_root, reporting_root, resolve_mutation_targets, run_mutations
+from .pr_gate import format_pr_comment
+from .sarif import format_sarif
 from .verifier import verify_claims
 
 
@@ -22,6 +24,7 @@ Quickstart (runnable PQC migration demo, no network):
 
 Saved reports:
   python3 -m proveit_tests.astra verify-blackbox FILE [--json]
+  python3 -m proveit_tests.astra pr-comment --verdict-json FILE [--blackbox FILE] [--out FILE]
   python3 -m proveit_tests.astra remediate --verdict-json FILE [--blackbox-json FILE]
 
 Examples:
@@ -59,6 +62,17 @@ def _saved(argv):
         return 0 if check["valid"] else 1
 
     parser.add_argument("--verdict-json", type=Path, required=True)
+    if argv[0] == "pr-comment":
+        parser.add_argument("--blackbox", "--blackbox-json", type=Path)
+        parser.add_argument("--out", type=Path)
+        args = parser.parse_args(argv[1:])
+        result = load_report(evidence._object(args.verdict_json))
+        comment = format_pr_comment(result, evidence._object(args.blackbox) if args.blackbox else None)
+        if args.out:
+            args.out.write_text(comment + "\n", encoding="utf-8")
+        print(comment)
+        return 0
+
     parser.add_argument("--blackbox-json", type=Path)
     parser.add_argument("--out-json", type=Path)
     parser.add_argument("--out-prompt", type=Path)
@@ -79,7 +93,7 @@ def _saved(argv):
 
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else argv
-    if argv and argv[0] in ("verify-blackbox", "remediate"):
+    if argv and argv[0] in ("verify-blackbox", "remediate", "pr-comment"):
         try:
             return _saved(argv)
         except (OSError, ValueError, TypeError, LookupError, AttributeError) as error:
@@ -113,7 +127,7 @@ def main(argv=None) -> int:
     parser.add_argument("--test-summary", type=Path, metavar="FILE",
                         help="Runner JSON with exit_code, passed, failed, errors, skipped, total "
                              "and optional test_cases; must agree with --junit-xml when both are given")
-    parser.add_argument("--mutate", type=Path, action="append", help="Python file or directory (repeatable)")
+    parser.add_argument("--mutate", type=Path, action="append", help="Python or JS/TS file or directory (repeatable)")
     parser.add_argument("--mutate-cmd", help="Trusted test command to run in each project copy")
     parser.add_argument("--mutate-cwd", type=Path, help="Project root to copy (default: common target root)")
     parser.add_argument("--max-mutants", type=int, default=24, help="Mutation cap (default: %(default)s)")
@@ -121,10 +135,12 @@ def main(argv=None) -> int:
                         help="Seconds per mutant (default: %(default)s)")
     parser.add_argument("--blackbox", type=Path, help="Write the five-stage Black Box JSON")
     parser.add_argument("--remediation-out", type=Path, help="Write a repair contract on MISMATCH")
-    formats = {"text": report.format_text, "json": report.format_json, "html": report.format_html}
+    formats = {"text": report.format_text, "json": report.format_json, "html": report.format_html,
+               "sarif": format_sarif}
     parser.add_argument("--format", choices=formats, default="text",
                         help="Report format printed to stdout (default: %(default)s)")
     parser.add_argument("--json-out", type=Path, metavar="FILE", help="Also write the JSON report to FILE")
+    parser.add_argument("--sarif-out", type=Path, metavar="FILE", help="Also write SARIF 2.1.0 to FILE")
     parser.add_argument("--html-out", type=Path, metavar="FILE", help="Also write the HTML report to FILE")
     parser.add_argument("--strict", action="store_true", help="Exit 2 instead of 0 on unverified results")
     args = parser.parse_args(argv)
@@ -171,7 +187,7 @@ def main(argv=None) -> int:
             inputs = ("claims_json", "video", "audio", "proveit_json", "junit_xml", "test_summary")
             artifacts = {k: getattr(args, k) for k in inputs if getattr(args, k)}
             if bundle.mutation:
-                root = mutation_root(targets, args.mutate_cwd)
+                root = reporting_root(mutation_root(targets, args.mutate_cwd), args.mutate_cwd)
                 files = dict.fromkeys(p for p in targets if p.is_file())
                 for mutant in bundle.mutation.mutants:
                     files[root / mutant.file] = None
@@ -184,6 +200,8 @@ def main(argv=None) -> int:
             _write_json(args.remediation_out, build_remediation_contract(result, box))
         if args.json_out:
             args.json_out.write_text(report.format_json(result) + "\n", encoding="utf-8")
+        if args.sarif_out:
+            args.sarif_out.write_text(format_sarif(result) + "\n", encoding="utf-8")
         if args.html_out:
             args.html_out.write_text(report.format_html(result), encoding="utf-8")
         print(formats[args.format](result))

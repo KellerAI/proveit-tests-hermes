@@ -1,6 +1,6 @@
 """Turn a saved or in-memory verdict into concrete repair instructions."""
 
-from .blackbox import _payloads, verify_blackbox
+from .blackbox import matches_payloads, verify_blackbox
 from .models import (AstraClaim, ClaimVerdict, EvidenceBundle, ProveItEvidence,
                      TestRunEvidence, WatchVerifyReport)
 from .mutator import MutationReport, MutantResult
@@ -22,7 +22,7 @@ def build_remediation_contract(report: WatchVerifyReport, blackbox: dict | None 
     if blackbox is not None:
         if not verify_blackbox(blackbox)["valid"]:
             raise ValueError("SEAL BROKEN")
-        if (list(_payloads(report, blackbox)) != [s["payload"] for s in blackbox["stages"]]
+        if (not matches_payloads(report, blackbox)
                 or report.blackbox_seal and report.blackbox_seal != blackbox["seal_sha256"]
                 or report.blackbox_stages and report.blackbox_stages != blackbox["stages"]):
             raise ValueError("Black Box does not match the verdict report")

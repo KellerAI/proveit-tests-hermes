@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.0
+
+- Reject failing or timed-out isolated baselines before scoring mutations.
+- Keep checkout-relative mutation locations, limit JS snippet generation to
+  selected edits, and scope JS expected literal waivers to individual lines.
+- Accept sealed 0.3.0 records with raw paths and keep rule and tier labels
+  together in the PR preview.
+
+- Add Python and Node recordings to the web flight recorder with verified Black
+  Boxes, pull request previews and SARIF annotations.
+- Add a composite GitHub Action, Astra SARIF 2.1.0 output and pull request
+  summaries with Black Box verification and remediation criteria.
+- Add token-based JS/TS mutations and a two-round Node session authorization demo.
+- Detect Node assertion rewrites, including repeated expected values, and
+  recognize `.mjs` and `.cjs` test and spec files.
+
 ## 0.3.0 (Alien-Tech)
 
 ### Fixed
