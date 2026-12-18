@@ -75,7 +75,7 @@ def _has_skip_or_xfail(decorators: list[str]) -> list[str]:
     hits = []
     for d in decorators:
         low = d.lower()
-        if "skip" in low or "xfail" in low:
+        if "skip" in low or "xfail" in low or low.split(".")[-1] == "expectedfailure":
             hits.append(d)
     return hits
 

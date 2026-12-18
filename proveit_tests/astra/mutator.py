@@ -6,6 +6,7 @@ from heapq import nsmallest
 import math
 import os
 from pathlib import Path
+import shlex
 import shutil
 import signal
 import subprocess
@@ -133,7 +134,7 @@ def _execute(root, cmd, timeout, file=None, edit=None):
                 compile(changed, file, "exec")
             target.write_bytes(changed)
         before = time.monotonic()
-        proc = subprocess.Popen(cmd, shell=True, cwd=copy, start_new_session=os.name == "posix",
+        proc = subprocess.Popen(cmd, shell=isinstance(cmd, str), cwd=copy, start_new_session=os.name == "posix",
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             code = proc.wait(timeout=timeout)
@@ -210,11 +211,17 @@ def _ranked_edits(root, files):
                 yield (-1 if digest_check else _PRIORITY.index(kind), file, line), candidate
 
 
-def run_mutations(target_paths, test_cmd: str, *, cwd=None, max_mutants: int = 24,
+def run_mutations(target_paths, test_cmd: str | list[str], *, cwd=None, max_mutants: int = 24,
                   timeout_seconds: float = 15.0) -> MutationReport:
-    """Run a trusted shell command for each selected fault. Timeouts count toward kill rate."""
+    """Run trusted shell text or an argument vector for each selected fault."""
+    if isinstance(test_cmd, list):
+        if not test_cmd or not all(isinstance(item, str) for item in test_cmd) or not test_cmd[0].strip():
+            raise ValueError("Expected a nonempty command vector")
+        command_text = subprocess.list2cmdline(test_cmd) if os.name == "nt" else shlex.join(test_cmd)
+    else:
+        command_text = test_cmd
     paths = resolve_mutation_targets(target_paths, cwd)
-    if not paths or not test_cmd.strip() or max_mutants < 0 or not (
+    if not paths or not command_text.strip() or max_mutants < 0 or not (
             math.isfinite(timeout_seconds) and timeout_seconds > 0):
         raise ValueError("Expected targets, command, nonnegative cap and positive finite timeout")
     root = mutation_root(paths, cwd)
@@ -250,5 +257,5 @@ def run_mutations(target_paths, test_cmd: str, *, cwd=None, max_mutants: int = 2
     killed = sum(m.status == "KILLED" for m in mutants)
     timed_out = sum(m.status == "TIMEOUT" for m in mutants)
     rate = round(100.0 * (killed + timed_out) / total, 1) if total else 100.0
-    return MutationReport([p.relative_to(base).as_posix() for p in paths], test_cmd, total, killed,
+    return MutationReport([p.relative_to(base).as_posix() for p in paths], command_text, total, killed,
                           total - killed - timed_out, timed_out, rate, mutants)

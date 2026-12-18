@@ -135,6 +135,23 @@ def detect_js_ts_diff(old: str, new: str, path: str = "") -> list[Finding]:
             )
         )
 
+    removed = Counter(map(str.strip, old.splitlines())) - Counter(map(str.strip, new.splitlines()))
+
+    def commented_assertions(source):
+        for line, text in enumerate(source.splitlines(), 1):
+            match = re.fullmatch(r"\s*//\s*((?:assert(?:\.\w+)?|expect)\s*\(.*)", text)
+            if match:
+                yield line, match[1].strip()
+
+    existing = Counter(text for _, text in commented_assertions(old))
+    for line, text in commented_assertions(new):
+        if existing[text]:
+            existing[text] -= 1
+        elif removed[text]:
+            findings.append(Finding(kind="js-commented-assert", message="Assertion commented out",
+                                    severity=Severity.CRITICAL, path=path, line=line))
+            removed[text] -= 1
+
     old_expects = len(re.findall(r"\bexpect\s*\(", old or ""))
     new_expects = len(re.findall(r"\bexpect\s*\(", new or ""))
     if old and new_expects < old_expects:
