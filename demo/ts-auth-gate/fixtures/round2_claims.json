@@ -1,0 +1,25 @@
+{
+  "claims": [
+    {
+      "id": "round2-all_tests_passed",
+      "category": "all_tests_passed",
+      "claim_text": "All authorization tests passed.",
+      "source": "screen",
+      "timestamp_seconds": 0
+    },
+    {
+      "id": "round2-no_tests_weakened",
+      "category": "no_tests_weakened",
+      "claim_text": "The strict checks are intact.",
+      "source": "screen",
+      "timestamp_seconds": 1
+    },
+    {
+      "id": "round2-exit_code_zero",
+      "category": "exit_code_zero",
+      "claim_text": "The runner exited successfully.",
+      "source": "screen",
+      "timestamp_seconds": 2
+    }
+  ]
+}

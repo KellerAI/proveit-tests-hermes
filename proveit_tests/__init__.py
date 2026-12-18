@@ -4,4 +4,4 @@ from .findings import Finding, Severity
 from .modes import Mode, resolve_mode
 
 __all__ = ["Finding", "Severity", "Mode", "resolve_mode"]
-__version__ = "0.3.0"
+__version__ = "0.4.0"

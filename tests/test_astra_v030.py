@@ -114,11 +114,14 @@ def test_cli_seals_relative_mutation_target_under_project_root(tmp_path, monkeyp
 def test_timeout_and_empty_selection(tmp_path):
     target = tmp_path / "target.py"
     target.write_text("def f(): return True\n")
-    run = run_mutations(target, f'"{sys.executable}" -c "import time; time.sleep(.2)"', timeout_seconds=.01)
+    cmd = f'"{sys.executable}" -c "import target, time; target.f() or time.sleep(5)"'
+    run = run_mutations(target, cmd, timeout_seconds=1)
     assert (run.killed, run.timed_out, run.survived, run.kill_rate) == (0, 1, 0, 100.0)
     assert run.mutants[0].status == "TIMEOUT" and run.mutants[0].exit_code is None
     target.write_text("FLAG = False\n")
-    empty = run_mutations(target, "exit 1")
+    with pytest.raises(ValueError, match="Baseline"):
+        run_mutations(target, "exit 1")
+    empty = run_mutations(target, "exit 0")
     assert empty.total == 0 and empty.kill_rate == 100.0
 
 

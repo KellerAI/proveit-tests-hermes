@@ -1,0 +1,155 @@
+name: ProveIt Tests — Astra Watch & Verify
+description: Check saved claims against Git, test results and optional mutation evidence.
+inputs:
+  claims-json:
+    description: Saved Astra claims file
+    default: 'claims.json'
+  git-range:
+    description: Committed BASE..HEAD range to inspect
+    default: ''
+  test-summary:
+    description: Runner summary JSON
+    default: ''
+  junit-xml:
+    description: JUnit XML report
+    default: ''
+  proveit-json:
+    description: Saved CI audit (alternative to git-range)
+    default: ''
+  mutate:
+    description: Python or JS/TS target relative to mutate-cwd
+    default: ''
+  mutate-cmd:
+    description: Trusted test command for each project copy
+    default: ''
+  mutate-cwd:
+    description: Project root to copy
+    default: ''
+  max-mutants:
+    description: Maximum number of edits to test
+    default: '24'
+  mutate-timeout:
+    description: Seconds per mutant
+    default: '15'
+  strict:
+    description: Fail on unverified claims
+    default: 'true'
+  json-out:
+    description: Verdict JSON path
+    default: '.proveit/verdict.json'
+  sarif-out:
+    description: SARIF report path
+    default: '.proveit/proveit.sarif'
+  blackbox-out:
+    description: Sealed evidence path
+    default: '.proveit/blackbox.json'
+  pr-comment-out:
+    description: Markdown summary path
+    default: '.proveit/pr-comment.md'
+  upload-sarif:
+    description: Upload to GitHub code scanning
+    default: 'false'
+  post-pr-comment:
+    description: Post the summary on pull requests
+    default: 'false'
+  python-version:
+    description: Python version for Astra
+    default: '3.13'
+outputs:
+  verdict:
+    description: Astra verdict or ERROR
+    value: ${{ steps.verify.outputs.verdict }}
+  exit-code:
+    description: Astra process status
+    value: ${{ steps.verify.outputs.exit-code }}
+  sarif-path:
+    description: SARIF path
+    value: ${{ inputs.sarif-out }}
+  blackbox-path:
+    description: Black Box path
+    value: ${{ inputs.blackbox-out }}
+  pr-comment-path:
+    description: Markdown path
+    value: ${{ inputs.pr-comment-out }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+    - id: verify
+      shell: bash
+      env:
+        CLAIMS: ${{ inputs.claims-json }}
+        RANGE: ${{ inputs.git-range }}
+        SUMMARY: ${{ inputs.test-summary }}
+        JUNIT: ${{ inputs.junit-xml }}
+        AUDIT: ${{ inputs.proveit-json }}
+        TARGET: ${{ inputs.mutate }}
+        COMMAND: ${{ inputs.mutate-cmd }}
+        ROOT: ${{ inputs.mutate-cwd }}
+        CAP: ${{ inputs.max-mutants }}
+        TIMEOUT: ${{ inputs.mutate-timeout }}
+        STRICT: ${{ inputs.strict }}
+        REPORT: ${{ inputs.json-out }}
+        SARIF: ${{ inputs.sarif-out }}
+        BOX: ${{ inputs.blackbox-out }}
+        COMMENT: ${{ inputs.pr-comment-out }}
+      run: |
+        set -euo pipefail
+        export PYTHONPATH="$GITHUB_ACTION_PATH" PYTHONSAFEPATH=1
+        export PYTHONUTF8=1 PYTHONIOENCODING=utf-8
+        PY=${PYTHON:-}
+        if [[ -z "$PY" ]]; then
+          PY=$(command -v python3 || command -v python)
+          if ! "$PY" -c 'import sys' 2>/dev/null; then
+            PY=$(command -v python)
+          fi
+        fi
+        for file in "$REPORT" "$SARIF" "$BOX" "$COMMENT"; do
+          mkdir -p -- "$(dirname -- "$file")"
+        done
+        args=("--claims-json=$CLAIMS" "--max-mutants=$CAP" "--mutate-timeout=$TIMEOUT")
+        [[ -z "$RANGE" ]] || args+=("--git-range=$RANGE")
+        [[ -z "$SUMMARY" ]] || args+=("--test-summary=$SUMMARY")
+        [[ -z "$JUNIT" ]] || args+=("--junit-xml=$JUNIT")
+        [[ -z "$AUDIT" ]] || args+=("--proveit-json=$AUDIT")
+        [[ -z "$TARGET" ]] || args+=("--mutate=$TARGET")
+        [[ -z "$COMMAND" ]] || args+=("--mutate-cmd=$COMMAND")
+        [[ -z "$ROOT" ]] || args+=("--mutate-cwd=$ROOT")
+        [[ "$STRICT" != true ]] || args+=(--strict)
+        tmp=$(mktemp -d)
+        trap 'rm -rf "$tmp"' EXIT
+        rc=0
+        "$PY" -m proveit_tests.astra "${args[@]}" --json-out "$tmp/report" \
+          --sarif-out "$tmp/sarif" --blackbox "$tmp/box" || rc=$?
+        verdict=ERROR
+        if [[ -f "$tmp/sarif" ]]; then
+          "$PY" -m proveit_tests.astra pr-comment --verdict-json "$tmp/report" \
+            --blackbox "$tmp/box" --out "$tmp/comment"
+          verdict=$("$PY" -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["verdict"], end="")' "$tmp/report")
+          mv -f -- "$tmp/report" "$REPORT"
+          mv -f -- "$tmp/sarif" "$SARIF"
+          mv -f -- "$tmp/box" "$BOX"
+        else
+          echo "## Astra verification failed (exit $rc). Check the workflow log." > "$tmp/comment"
+        fi
+        mv -f -- "$tmp/comment" "$COMMENT"
+        cat -- "$COMMENT" >> "$GITHUB_STEP_SUMMARY"
+        printf 'verdict=%s\nexit-code=%s\n' "$verdict" "$rc" >> "$GITHUB_OUTPUT"
+    - if: inputs.upload-sarif == 'true' && steps.verify.outputs.verdict != 'ERROR'
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.sarif-out }}
+    - if: always() && steps.verify.outcome == 'success' && inputs.post-pr-comment == 'true' && github.event_name == 'pull_request'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR: ${{ github.event.pull_request.number }}
+        COMMENT: ${{ inputs.pr-comment-out }}
+      run: gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file "$COMMENT"
+    - if: always() && steps.verify.outcome == 'success'
+      shell: bash
+      env:
+        STATUS: ${{ steps.verify.outputs.exit-code }}
+      run: exit "$STATUS"

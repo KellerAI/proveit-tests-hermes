@@ -1,5 +1,5 @@
 name: proveit-tests
-version: 0.3.0
+version: 0.4.0
 description: >-
   A green test run your agent did not fake. Flags recognizable ways an agent weakens tests to reach green: removed or loosened asserts,
   skip/xfail/.only, deleted tests, expected literals rewritten to match failing
@@ -48,9 +48,13 @@ config_schema:
       - "**/*_test.py"
       - "**/tests/**/*.py"
       - "**/*.test.js"
+      - "**/*.test.mjs"
+      - "**/*.test.cjs"
       - "**/*.test.ts"
       - "**/*.test.tsx"
       - "**/*.spec.js"
+      - "**/*.spec.mjs"
+      - "**/*.spec.cjs"
       - "**/*.spec.ts"
       - "**/*.spec.tsx"
       - "**/__tests__/**"
