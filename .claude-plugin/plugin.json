@@ -1,0 +1,12 @@
+{
+  "name": "proveit-tests",
+  "version": "0.6.0",
+  "description": "Deterministic AST and regex ship-point gate that detects when an AI agent weakens, skips, or deletes tests to reach green.",
+  "author": { "name": "ProveIt" },
+  "homepage": "https://github.com/KellerAI/proveit-tests-hermes",
+  "repository": "https://github.com/KellerAI/proveit-tests-hermes",
+  "privacyPolicyUrl": "https://kellerai.io/privacy",
+  "supportUrl": "https://kellerai.io/contact",
+  "license": "MIT",
+  "keywords": ["testing", "ast", "ci-gate", "verification", "proveit", "claude-code"]
+}

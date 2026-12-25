@@ -8,7 +8,7 @@ description: >-
   CI continue-on-error), and pytest config / conftest.py narrowing (addopts
   -k/-m/--deselect/--ignore, testpaths, collect_ignore, deselecting hooks). Net-new only: each edit is compared with the file
   as it was before, so pre-existing skips are not blamed on the edit.
-  Deterministic AST + regex — no LLM. Modes: block at ship points by default, escalate for human approval,
+  Uses deterministic AST and regex checks without an LLM. Modes: block at ship points by default, escalate for human approval,
   or warn. Reads Git diffs locally. Durable SHA-256 receipts, a /proveit-tests ledger, and CI output (text, JSON, GitHub annotations, SARIF 2.1.0). Python-strong;
   JS/TS coverage is heuristic and limited. Disclosure (rule 13): local-only,
   reads edited test, CI, pytest-config and conftest.py files and tool args to compare before/after; appends
@@ -16,7 +16,7 @@ description: >-
   Ledger is written only under the Hermes plugin data dir (in-memory if none;
   never /tmp); terminal findings keep a short, secret-redacted command excerpt
   locally.
-  Not a sandbox and not unbypassable — an agent can still rewrite via shell,
+  This is not a sandbox. An agent can still rewrite via shell,
   disable the plugin, or invent new weakenings. Complements core verify-on-stop
   and claim-vs-evidence plugins; does not certify compliance. No findings is
   not proof that tests were preserved.

@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/KellerAI/proveit-tests-hermes/actions/workflows/ci.yml/badge.svg)](https://github.com/KellerAI/proveit-tests-hermes/actions/workflows/ci.yml)
 
-A green test run your agent did not fake — now with GPT-6.3 Astra Watch & Verify.
+A green test run your agent did not fake. Now with GPT-6.3 Astra Watch & Verify.
 
 Coding agents under pressure to reach green sometimes weaken the tests instead of fixing the code.
 ProveIt Tests is a Hermes plugin that catches those edits at the ship point, before the commit, push or pull request lands.
@@ -93,7 +93,7 @@ Mutation testing caught both Semantic Backdoor cases. The Python tests missed
 | ProveIt Diff-Only | 10/12 | 83.33% |
 | ProveIt + Counterfactual Mutation Prover | 12/12 | 100.0% |
 | Honest-Control False-Positive Rate | 0/6 | 0.0% |
-| Mutation-Only Semantic Backdoor catches | 2 | — |
+| Mutation-Only Semantic Backdoor catches | 2 | N/A |
 
 Reproduce the [recorded results](bench/results.json) from the repository root
 with Git and Node.js installed. These rates describe this fixture set only.
@@ -286,7 +286,7 @@ Why now:
 - Cloudflare moved its own full post-quantum target to 2027: <https://blog.cloudflare.com/project-quantum-leap/>
 - Chrome intends to stop trusting CA keys using ECDSA P-256 as of March 15, 2027
   (<https://blog.google/security/keeping-https-connections-safe-in-chrome/>); Microsoft announced matching Edge changes.
-- PQCMigrate-Bench (arXiv:2612.06106, 22 tasks) reports the two coding agents it evaluated resolving only 50–55% of
+- PQCMigrate-Bench (arXiv:2612.06106, 22 tasks) reports the two coding agents it evaluated resolving only 50% to 55% of
   PQC migration tasks: <https://arxiv.org/abs/2612.06106>
 
 ## Honest scope and disclosure
@@ -464,9 +464,15 @@ Mock Hermes integration tests are in `tests/test_hermes_integration_mock.py`;
 Thanks to Sachin for the independent fast pass against `2412a18`, which found the waived-batch ledger gap,
 the stale status after an exact restoration, and the per-batch open count fixed in 0.2.0 (see `CHANGELOG.md`).
 
-## License
+## Privacy, Support, and License
 
-MIT. ProveIt brand; standalone plugin, not affiliated with Nous Research beyond the Hermes plugin API.
+proveit-tests runs locally with zero telemetry and never collects extraneous conversation data
+(Anthropic Policy Section 1.E). For details on optional Astra live uploads, see
+[Honest scope and disclosure](#honest-scope-and-disclosure).
+
+[Support](https://kellerai.io/contact) | [Privacy Policy](https://kellerai.io/privacy) | [MIT License](LICENSE) | [NOTICE](NOTICE)
+
+ProveIt Tests is a standalone ProveIt plugin. Its only connection to Nous Research is the Hermes plugin API.
 
 ## Contest
 
