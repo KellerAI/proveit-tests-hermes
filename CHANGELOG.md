@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Added the Claude Directory manifest, attribution notice, and links to support and the privacy policy.
+
 ## [0.6.0]
 
 - Added `proveit-tests init` to detect Python and JS/TS projects, write
@@ -20,16 +24,16 @@
 
 ## [0.5.0]
 
-- **Native Pure-Stdlib MCP Server** — `proveit-tests mcp` exposes 5 tools over
+- **Native Pure-Stdlib MCP Server** - `proveit-tests mcp` exposes 5 tools over
   stdio for diff audits, mutation testing, Black Box sealing, verification and remediation.
-- **ProveIt CheatBench** — across 18 Python and JavaScript cases, the combined
+- **ProveIt CheatBench** - across 18 Python and JavaScript cases, the combined
   gate detected 12/12 attacks with 0/6 false positives (0.0% FPR). Mutation
   testing caught both Semantic Backdoors missed by the diff audit.
   Run `python3 bench/cheatbench.py` with Git and Node.js installed.
-- **One-Command Local Flight Deck** — `proveit-tests astra serve --open` opens
+- **One-Command Local Flight Deck** - `proveit-tests astra serve --open` opens
   the recorder on 127.0.0.1:8765 by default. The session API rereads saved
   verdict and Black Box files on each request.
-- **Web Flight Recorder v0.5.0** — filter measured CheatBench cases, inspect
+- **Web Flight Recorder v0.5.0** - filter measured CheatBench cases, inspect
   mutation-only catches, copy MCP settings and launch commands, and see
   whether the recorder is connected to the local server.
 - Flag new unittest expected failures and detect commented JS/TS assertions
